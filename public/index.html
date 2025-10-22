@@ -1,0 +1,3593 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Duelist Tracker — Advanced</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#0f2027; --bg2:#203a43; --bg3:#2c5364;
+    --card: rgba(255,255,255,0.03);
+    --text: #dbe7ff;
+    --muted: #9aa4b2;
+    --accent1:#7c5cff; --accent2:#33c2ff;
+    --good:#23c46b; --warn:#f0b429; --bad:#ff6b6b; --empty:#101418;
+    --panel-pad:18px;
+    --transition: 220ms;
+    --bg-opacity: 1;
+    --card-opacity: 1;
+    --input-bg: rgba(255,255,255,0.05);
+    --input-border: rgba(255,255,255,0.1);
+    --dropdown-bg: rgba(30, 41, 59, 0.9);
+    --dropdown-border: rgba(255,255,255,0.1);
+    --dropdown-hover: rgba(255,255,255,0.08);
+  }
+
+  [data-theme="blue"] {
+    --bg1: #0a1929; --bg2: #1a3658; --bg3: #2a4b7c;
+    --input-bg: rgba(255,255,255,0.06);
+    --input-border: rgba(255,255,255,0.12);
+    --dropdown-bg: rgba(26, 54, 93, 0.9);
+    --dropdown-border: rgba(255,255,255,0.15);
+    --dropdown-hover: rgba(255,255,255,0.1);
+  }
+
+  [data-theme="green"] {
+    --bg1: #0d2615; --bg2: #1a472a; --bg3: #276845;
+    --input-bg: rgba(255,255,255,0.05);
+    --input-border: rgba(255,255,255,0.1);
+    --dropdown-bg: rgba(26, 71, 42, 0.9);
+    --dropdown-border: rgba(255,255,255,0.1);
+    --dropdown-hover: rgba(255,255,255,0.08);
+  }
+
+  [data-theme="purple"] {
+    --bg1: #1a0d2e; --bg2: #2d1a4c; --bg3: #45277a;
+    --input-bg: rgba(255,255,255,0.05);
+    --input-border: rgba(255,255,255,0.1);
+    --dropdown-bg: rgba(45, 26, 76, 0.9);
+    --dropdown-border: rgba(255,255,255,0.1);
+    --dropdown-hover: rgba(255,255,255,0.08);
+  }
+  
+  .login-section {
+  background: var(--card);
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .login-form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  }
+
+  .user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  }
+
+  .user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  }
+
+  *{box-sizing:border-box}
+  html,body{min-height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(135deg, 
+    var(--bg1), 
+    var(--bg2), 
+    var(--bg3));color:var(--text);background-attachment:fixed}
+  .app{max-width:1400px;margin:0 auto;padding:18px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.02);cursor:pointer;border:1px solid rgba(255,255,255,0.03);font-weight:600;transition:background var(--transition),transform var(--transition);font-size:14px}
+  .tab.active{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#041023;transform:translateY(-2px)}
+  .panels{position:relative;min-height:500px}
+  .panel{position:absolute;inset:0;opacity:0;transform:translateY(6px);pointer-events:none;padding:6px;transition:opacity .28s ease, transform .28s ease}
+  .panel.show{opacity:1;transform:translateY(0);pointer-events:auto}
+  .session-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  .session-select{background:var(--input-bg);border:1px solid var(--input-border);color:inherit;padding:10px;border-radius:10px;min-width:240px}
+  .btn{background:linear-gradient(180deg,var(--accent1),var(--accent2));border:none;color:#041023;padding:9px 12px;border-radius:10px;font-weight:700;cursor:pointer;transition:all var(--transition)}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(124,92,255,0.3)}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer;transition:all var(--transition)}
+  .btn-ghost:hover{background:rgba(255,255,255,0.05);transform:translateY(-1px)}
+  .btn-warning{background:linear-gradient(180deg,var(--warn),#d89e00);color:#041023}
+  .input-panel{display:flex;gap:12px;align-items:center;background:var(--card);padding:var(--panel-pad);border-radius:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 24px rgba(2,6,23,0.4)}
+  .group{display:flex;flex-direction:column;gap:6px;min-width:150px;flex:1}
+  select{background:var(--input-bg);border:1px solid var(--input-border);color:inherit;padding:10px;border-radius:10px}
+  input{background:var(--input-bg);border:1px solid var(--input-border);padding:10px;border-radius:10px;color:inherit}
+  .add-deck{background:transparent;border:1px dashed rgba(255,255,255,0.06);padding:8px;border-radius:8px;color:var(--muted);cursor:pointer}
+  .cols{display:grid;grid-template-columns:1fr 480px;gap:18px;margin-top:14px}
+  .card{background: rgba(255,255,255, calc(0.02 * var(--card-opacity)));padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:center;font-size:14px}
+  th{background:rgba(255,255,255,0.02);font-weight:700;color:#cfe6ff}
+  .small{font-size:13px;color:var(--muted)}
+  .matrix table{width:100%;border-collapse:collapse}
+  .matrix th,.matrix td{padding:6px;border:1px solid rgba(255,255,255,0.03)}
+  .matrix .cell{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;border-radius:6px;font-weight:700}
+  .matrix .pct{font-size:14px}
+  .matrix .wl{font-size:12px;opacity:0.95}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .meta-grid table{width:100%}
+  .footer-note{margin-top:10px;color:var(--muted);font-size:13px}
+  .alert-text{color:var(--bad);font-weight:700;margin-top:8px}
+  .sidebar{padding:12px}
+  #pointsChart{max-height:200px;width:100%!important}
+  .chart-container{position:relative;height:200px;width:100%;overflow:hidden}
+  .matrix-container{max-height:400px;overflow:auto}
+  .matrix table{min-width:auto;table-layout:fixed}
+  .matrix th,.matrix td{min-width:80px;max-width:120px;word-wrap:break-word}
+  .deck-perf-container{max-height:none;overflow:visible}
+  #deckPerfTable{width:100%}
+  #deckPerfTable th:nth-child(1){width:25%}
+  #deckPerfTable th:nth-child(2){width:12%}
+  #deckPerfTable th:nth-child(3){width:12%}
+  #deckPerfTable th:nth-child(4){width:15%}
+  #deckPerfTable th:nth-child(5){width:15%}
+  #deckPerfTable th:nth-child(6){width:15%}
+  .editable-points{background:transparent;border:1px solid transparent;border-radius:4px;padding:4px;width:60px;text-align:center;transition:all 0.2s}
+  .editable-points:hover{border-color:var(--accent1);background:rgba(124,92,255,0.1)}
+  .editable-points:focus{outline:none;border-color:var(--accent1);background:rgba(124,92,255,0.15)}
+  .settings-group{margin-bottom:20px}
+  .settings-label{display:flex;justify-content:space-between;margin-bottom:8px}
+  .theme-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}
+  .theme-option{padding:12px;border-radius:8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:all var(--transition);background:rgba(255,255,255,0.05)}
+  .theme-option:hover{background:rgba(255,255,255,0.08)}
+  .theme-option.active{border-color:var(--accent1);background:rgba(124,92,255,0.1)}
+  .theme-preview{width:100%;height:40px;border-radius:4px;margin-bottom:8px}
+  .formula-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .formula-option{padding:16px;border-radius:8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:all var(--transition);background:rgba(255,255,255,0.05)}
+  .formula-option:hover{background:rgba(255,255,255,0.08)}
+  .formula-option.active{border-color:var(--accent1);background:rgba(124,92,255,0.1)}
+  .formula-title{font-weight:700;margin-bottom:8px;font-size:16px}
+  .formula-desc{font-size:12px;color:var(--muted);line-height:1.4}
+  .simulator-controls{display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap;align-items:flex-end}
+  .simulator-result{text-align:center;margin:20px 0}
+  .result-display{font-size:32px;font-weight:bold;color:var(--accent1)}
+  .deck-combo-inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .input-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .textarea-container{position:relative}
+  .quick-add-panel{background:rgba(255,255,255,0.05);border-radius:8px;padding:12px;margin-top:8px;border:1px solid rgba(255,255,255,0.1)}
+  .quick-add-inputs{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+  .quick-add-btn{background:var(--accent1);border:none;color:white;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:12px}
+  .quick-add-btn:hover{background:var(--accent2)}
+  .card-list{max-height:200px;overflow-y:auto;margin-top:8px;background:rgba(255,255,255,0.02);border-radius:6px;padding:8px}
+  .card-item{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-bottom:1px solid rgba(255,255,255,0.05)}
+  .card-item:last-child{border-bottom:none}
+  .card-actions{display:flex;gap:4px}
+  .card-action-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px;padding:2px 6px}
+  .card-action-btn:hover{color:var(--text)}
+  .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity 0.3s ease}
+  .modal-overlay.active{opacity:1;pointer-events:auto}
+  .modal-dialog{background:var(--bg2);border-radius:12px;padding:24px;width:90%;max-width:400px;border:1px solid rgba(255,255,255,0.1);box-shadow:0 10px 30px rgba(0,0,0,0.5);transform:translateY(20px);transition:transform 0.3s ease}
+  .modal-overlay.active .modal-dialog{transform:translateY(0)}
+  .modal-header{margin-bottom:16px}
+  .modal-title{font-size:18px;font-weight:700;margin:0;color:var(--text)}
+  .modal-body{margin-bottom:20px}
+  .modal-input{width:100%;padding:12px;border-radius:8px;background:var(--input-bg);border:1px solid var(--input-border);color:var(--text);font-size:16px}
+  .modal-input:focus{outline:none;border-color:var(--accent1)}
+  .modal-footer{display:flex;justify-content:flex-end;gap:10px}
+  .prediction-card{background:var(--card);padding:16px;border-radius:10px;margin-bottom:16px;border-left:4px solid var(--accent1)}
+  .comparison-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .analysis-section{margin-bottom:24px}
+  .stat-card{background:rgba(255,255,255,0.02);padding:16px;border-radius:8px;text-align:center;border:1px solid rgba(255,255,255,0.03)}
+  .stat-value{font-size:24px;font-weight:700;color:var(--accent2);margin-bottom:8px}
+  .stat-label{font-size:14px;color:var(--muted)}
+  .progress-bar{height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;margin-top:8px}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent1),var(--accent2));border-radius:4px;transition:width 0.5s ease}
+  .win-probability{font-size:32px;font-weight:700;text-align:center;margin:16px 0;background:linear-gradient(90deg,var(--accent1),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .confidence-meter{height:10px;background:rgba(255,255,255,0.1);border-radius:5px;margin:12px 0;overflow:hidden}
+  .confidence-fill{height:100%;background:linear-gradient(90deg,var(--good),var(--warn));border-radius:5px}
+  .matchup-details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .matchup-stat{text-align:center;padding:12px;background:rgba(255,255,255,0.02);border-radius:8px}
+  .session-stats{display:flex;gap:16px;margin-top:8px}
+  .session-stat{display:flex;flex-direction:column;align-items:center;padding:8px;background:rgba(255,255,255,0.02);border-radius:6px;min-width:80px}
+  .session-stat-value{font-weight:700;font-size:14px}
+  .session-stat-label{font-size:11px;color:var(--muted);margin-top:4px}
+  .optional-section{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.05)}
+  .optional-label{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .view-controls{display:flex;gap:8px;margin-bottom:12px}
+  .view-control-btn{padding:6px 12px;border-radius:6px;background:var(--input-bg);border:1px solid var(--input-border);color:var(--text);cursor:pointer;font-size:12px;transition:all var(--transition)}
+  .view-control-btn.active{background:var(--accent1);color:#041023}
+  .circle-selector{margin-bottom:12px}
+  .deck-list-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .deck-list-card{background:var(--card);padding:16px;border-radius:10px;border:1px solid rgba(255,255,255,0.03)}
+  .deck-list-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .deck-list-image{width:100%;border-radius:8px;margin-bottom:12px;background:var(--input-bg);min-height:200px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .deck-list-stats{display:flex;gap:12px}
+  .deck-list-stat{display:flex;flex-direction:column;align-items:center;flex:1}
+  .deck-list-stat-value{font-weight:700;font-size:16px}
+  .deck-list-stat-label{font-size:12px;color:var(--muted)}
+  .best-decks-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:16px}
+  .best-deck-card{background:var(--card);padding:16px;border-radius:8px;text-align:center;border:1px solid rgba(255,255,255,0.03)}
+  .best-deck-name{font-weight:700;margin-bottom:8px}
+  .best-deck-wr{font-size:24px;font-weight:700;color:var(--accent2);margin-bottom:4px}
+  .best-deck-matches{font-size:12px;color:var(--muted)}
+  .delete-btn{background:none;border:none;color:var(--bad);cursor:pointer;padding:4px;border-radius:4px;transition:all var(--transition)}
+  .delete-btn:hover{background:rgba(255,107,107,0.1);transform:scale(1.1)}
+  @media (max-width:980px){ 
+    .cols{grid-template-columns:1fr} 
+    .input-panel{flex-direction:column;align-items:stretch} 
+    .session-select{width:100%} 
+    .comparison-grid{grid-template-columns:1fr}
+    .matchup-details{grid-template-columns:1fr}
+    .theme-options{grid-template-columns:repeat(2,1fr)}
+    .formula-options{grid-template-columns:1fr}
+    .deck-combo-inputs{grid-template-columns:1fr}
+    .simulator-controls{flex-direction:column}
+    .quick-add-inputs{grid-template-columns:1fr}
+    .session-stats{flex-wrap:wrap}
+    .deck-list-container{grid-template-columns:1fr}
+    .best-decks-container{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:600px){ 
+    .best-decks-container{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="tabs" role="tablist" aria-label="Main tabs">
+      <div class="tab active" data-tab="submit">Match Submission</div>
+      <div class="tab" data-tab="stats">Stats & Matrix</div>
+      <div class="tab" data-tab="predictions">Predictions</div>
+      <div class="tab" data-tab="comparison">Deck Comparison</div>
+      <div class="tab" data-tab="analysis">Advanced Analysis</div>
+      <div class="tab" data-tab="simulator">Probability Simulator</div>
+      <div class="tab" data-tab="meta">Meta Feed</div>
+      <div class="tab" data-tab="sessions">Sessions</div>
+      <div class="tab" data-tab="deck-lists">Deck Lists</div>
+      <div class="tab" data-tab="settings">Settings</div>
+      <div class="tab" data-tab="players">Other Players</div>
+      <div class="tab" data-tab="tierlist">Non-Engine Tier List</div>
+    </div>
+
+    <div class="panels">
+      <section id="panel-submit" class="panel show" role="tabpanel" aria-labelledby="submit-tab">
+        <div class="session-row" style="margin-bottom:12px">
+          <select id="sessionSelect" class="session-select" aria-label="Select session"></select>
+          <button id="openSessionsBtn" class="btn-ghost">Manage Sessions</button>
+          <div style="flex:1"></div>
+        </div>
+
+      <section id="panel-tierlist" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="card">
+          <h3 style="margin:6px 0;color:var(--muted)">Non-Engine Tier List</h3>
+     
+    <!-- زر رفع الصور للأدمن فقط -->
+        <div id="adminUploadSection" style="display:none; margin-bottom: 16px;">
+          <input type="file" id="tierImageUpload" accept="image/*" style="display:none">
+      <button id="uploadTierImageBtn" class="btn">Upload Image</button>
+          </div>
+    
+         <div id="tierListContainer" class="deck-list-container">
+      <!-- سيتم تعبئته بالصور -->
+        </div>
+       </div>
+          </section>
+
+      <section id="panel-players" class="panel" role="tabpanel" aria-hidden="true">
+         <div class="card">
+            <h3 style="margin:6px 0;color:var(--muted)">Player Leaderboard</h3>
+          
+         <div class="view-controls" style="margin-bottom: 16px;">
+            <button class="view-control-btn active" data-leaderboard-formula="rated">Rated Formula</button>
+            <button class="view-control-btn" data-leaderboard-formula="dc">DC Formula</button>
+         </div>
+    
+       <table id="leaderboardTable">
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Player</th>
+          <th>Points</th>
+          <th>Matches</th>
+          <th>Win Rate</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboardBody">
+        <!-- سيتم تعبئته بالبيانات -->
+      </tbody>
+    </table>
+  </div>
+
+
+        <div class="input-panel" role="region" aria-label="Match input">
+          <div class="group">
+            <label class="small">Your Deck</label>
+            <div style="display:flex;gap:8px">
+              <select id="deckSelect" aria-label="Your deck"></select>
+              <button id="addDeckBtn" class="add-deck" title="Add deck">➕</button>
+            </div>
+          </div>
+
+          <div class="group">
+            <label class="small">Opponent's Deck</label>
+            <div style="display:flex;gap:8px">
+              <select id="oppSelect" aria-label="Opponent deck"></select>
+              <button id="addOppBtn" class="add-deck" title="Add opponent deck">➕</button>
+            </div>
+          </div>
+
+          <div class="group" style="min-width:120px">
+            <label class="small">Result</label>
+            <select id="resultSelect" aria-label="Result">
+              <option>Win</option>
+              <option>Loss</option>
+            </select>
+          </div>
+
+          <div class="group" style="min-width:110px">
+            <label class="small">Turn Order</label>
+            <select id="turnOrder" aria-label="Turn order">
+              <option value="1st">1st</option>
+              <option value="2nd">2nd</option>
+            </select>
+          </div>
+
+          <div class="group" style="min-width:120px">
+            <label class="small">Pts After (Optional)</label>
+            <input type="text" id="ptsAfterOverride" placeholder="Auto" aria-label="Points after override">
+            <div class="optional-label">Leave empty for automatic calculation</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end">
+            <div style="display:flex;gap:8px">
+              <button id="addMatchBtn" class="btn">Add Match</button>
+              <button id="clearSessionBtn" class="btn-ghost">Clear Session</button>
+            </div>
+            <div class="small" style="text-align:right" id="pointsInfo">Start: <strong>1500</strong> • Win: <strong>+7</strong> • Loss: <strong>-7</strong></div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small">Matches (current session)</div>
+            <div id="summaryLine" class="small">Matches: 0 • Points: 1500 • Winrate: 0%</div>
+          </div>
+
+          <table id="matchesTable" aria-live="polite">
+            <thead><tr><th>Your Deck</th><th>Opponent</th><th>Result</th><th>Turn</th><th>Pts Before</th><th>Pts After</th></tr></thead>
+            <tbody></tbody>
+          </table>
+
+          <div id="alertBox" class="alert-text" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="panel-stats" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="cols">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="small">Progress (Line)</div>
+              <div class="small" id="chartInfo">Points over matches</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="pointsChart"></canvas>
+            </div>
+
+            <div style="margin-top:14px" class="matrix">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <h3 style="margin:0;color:var(--muted)">Matchup Matrix</h3>
+                <div class="view-controls">
+                  <button class="view-control-btn active" data-matrix-view="all">All Players</button>
+                  <button class="view-control-btn" data-matrix-view="current">Current Player</button>
+                </div>
+              </div>
+              <div id="matrixContainer" class="matrix-container"></div>
+            </div>
+          </div>
+
+          <div class="card sidebar deck-perf-container">
+            <div class="small" style="margin-bottom:8px">Deck Performance</div>
+            <table id="deckPerfTable">
+              <thead>
+                <tr>
+                  <th>Deck</th>
+                  <th>Matches</th>
+                  <th>Wins</th>
+                  <th>WR Overall</th>
+                  <th>WR 1st</th>
+                  <th>WR 2nd</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div class="footer-note">Matrix colors: green=good • yellow=neutral • red=weak</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-predictions" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="cols">
+          <div class="card">
+            <h3 style="margin:6px 0;color:var(--muted)">Match Outcome Predictions</h3>
+            <div class="prediction-card">
+              <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+                <div class="group" style="flex:1">
+                  <label class="small">Your Deck</label>
+                  <select id="predDeckSelect" aria-label="Your deck for prediction"></select>
+                </div>
+                <div class="group" style="flex:1">
+                  <label class="small">Opponent's Deck</label>
+                  <select id="predOppSelect" aria-label="Opponent deck for prediction"></select>
+                </div>
+                <div class="group" style="min-width:110px">
+                  <label class="small">Turn Order</label>
+                  <select id="predTurnOrder" aria-label="Turn order for prediction">
+                    <option value="1st">1st</option>
+                    <option value="2nd">2nd</option>
+                  </select>
+                </div>
+                <button id="predictBtn" class="btn" style="align-self:flex-end">Predict</button>
+              </div>
+              
+              <div id="predictionResult" style="display:none">
+                <div class="win-probability" id="winProbability">65%</div>
+                <div style="text-align:center;color:var(--muted);margin-bottom:16px">Predicted Win Probability</div>
+                
+                <div class="confidence-meter">
+                  <div class="confidence-fill" id="confidenceFill" style="width:75%"></div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+                  <span>Low Confidence</span>
+                  <span id="confidenceValue">75% Confidence</span>
+                  <span>High Confidence</span>
+                </div>
+                
+                <div class="matchup-details">
+                  <div class="matchup-stat">
+                    <div class="stat-value" id="overallWR">62%</div>
+                    <div class="stat-label">Overall Win Rate</div>
+                  </div>
+                  <div class="matchup-stat">
+                    <div class="stat-value" id="turnWR">58%</div>
+                    <div class="stat-label">Win Rate This Turn</div>
+                  </div>
+                  <div class="matchup-stat">
+                    <div class="stat-value" id="matchupWR">67%</div>
+                    <div class="stat-label">Matchup Win Rate</div>
+                  </div>
+                  <div class="matchup-stat">
+                    <div class="stat-value" id="recentWR">70%</div>
+                    <div class="stat-label">Recent Form</div>
+                  </div>
+                </div>
+                
+                <div style="margin-top:16px;padding:12px;background:rgba(255,255,255,0.02);border-radius:8px">
+                  <div style="font-weight:700;margin-bottom:8px">Prediction Insight</div>
+                  <div id="predictionInsight" class="small">Based on your historical performance, you have a solid advantage in this matchup, especially when going first.</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="prediction-card">
+              <h4 style="margin:0 0 12px 0;color:var(--muted)">Recommended Decks vs Current Meta</h4>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Deck</th>
+                    <th>Predicted WR</th>
+                    <th>Confidence</th>
+                    <th>Meta Score</th>
+                  </tr>
+                </thead>
+                <tbody id="recommendedDecks">
+                  <!-- Will be populated with data -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <div class="card sidebar">
+            <h3 style="margin:6px 0;color:var(--muted)">Prediction Factors</h3>
+            <div class="small" style="margin-bottom:12px">Our predictions are based on:</div>
+            <ul style="padding-left:20px;color:var(--muted);font-size:14px;line-height:1.5">
+              <li>Historical matchup data</li>
+              <li>Your performance with specific decks</li>
+              <li>Turn order advantages</li>
+              <li>Recent performance trends</li>
+              <li>Meta game analysis</li>
+            </ul>
+            <div class="footer-note" style="margin-top:16px">Predictions improve as you add more match data.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-comparison" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="card">
+          <h3 style="margin:6px 0;color:var(--muted)">Deck Comparison Tool</h3>
+          <div style="display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap">
+            <div class="group" style="flex:1;min-width:200px">
+              <label class="small">First Deck</label>
+              <select id="compareDeck1" aria-label="First deck to compare"></select>
+            </div>
+            <div class="group" style="flex:1;min-width:200px">
+              <label class="small">Second Deck</label>
+              <select id="compareDeck2" aria-label="Second deck to compare"></select>
+            </div>
+            <button id="compareBtn" class="btn" style="align-self:flex-end">Compare</button>
+          </div>
+          
+          <div id="comparisonResult" style="display:none">
+            <div class="comparison-grid">
+              <div class="card">
+                <h4 style="text-align:center;margin:0 0 16px 0;color:var(--muted)" id="deck1Name">Deck 1</h4>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck1WR">0%</div>
+                  <div class="stat-label">Win Rate</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck1Matches">0</div>
+                  <div class="stat-label">Total Matches</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck1Streak">0</div>
+                  <div class="stat-label">Best Win Streak</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck1Turn1WR">0%</div>
+                  <div class="stat-label">Win Rate Going 1st</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck1Turn2WR">0%</div>
+                  <div class="stat-label">Win Rate Going 2nd</div>
+                </div>
+              </div>
+              
+              <div class="card">
+                <h4 style="text-align:center;margin:0 0 16px 0;color:var(--muted)" id="deck2Name">Deck 2</h4>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck2WR">0%</div>
+                  <div class="stat-label">Win Rate</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck2Matches">0</div>
+                  <div class="stat-label">Total Matches</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck2Streak">0</div>
+                  <div class="stat-label">Best Win Streak</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck2Turn1WR">0%</div>
+                  <div class="stat-label">Win Rate Going 1st</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="deck2Turn2WR">0%</div>
+                  <div class="stat-label">Win Rate Going 2nd</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="card" style="margin-top:16px">
+              <h4 style="margin:0 0 12px 0;color:var(--muted)">Head-to-Head Analysis</h4>
+              <div id="h2hAnalysis" class="small">
+                <!-- Will be populated with analysis -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-analysis" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="cols">
+          <div class="card">
+            <h3 style="margin:6px 0;color:var(--muted)">Advanced Performance Analysis</h3>
+            
+            <div class="analysis-section">
+              <h4 style="margin:16px 0 12px 0;color:var(--muted)">Performance Trends</h4>
+              <div class="chart-container">
+                <canvas id="trendChart"></canvas>
+              </div>
+            </div>
+            
+            <div class="analysis-section">
+              <h4 style="margin:16px 0 12px 0;color:var(--muted)">Key Performance Indicators</h4>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px">
+                <div class="stat-card">
+                  <div class="stat-value" id="avgWinRate">0%</div>
+                  <div class="stat-label">Average Win Rate</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="consistencyScore">0</div>
+                  <div class="stat-label">Consistency Score</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="improvementRate">0%</div>
+                  <div class="stat-label">Improvement Rate</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="metaAdaptation">0%</div>
+                  <div class="stat-label">Meta Adaptation</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="analysis-section">
+              <h4 style="margin:16px 0 12px 0;color:var(--muted)">Performance Breakdown</h4>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                <div class="card">
+                  <h5 style="margin:0 0 12px 0;color:var(--muted)">By Time of Day</h5>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Period</th>
+                        <th>Matches</th>
+                        <th>Win Rate</th>
+                      </tr>
+                    </thead>
+                    <tbody id="timeAnalysis">
+                      <!-- Will be populated with data -->
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card">
+                  <h5 style="margin:0 0 12px 0;color:var(--muted)">By Session Length</h5>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Matches/Session</th>
+                        <th>Win Rate</th>
+                        <th>Frequency</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sessionAnalysis">
+                      <!-- Will be populated with data -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="card sidebar">
+            <h3 style="margin:6px 0;color:var(--muted)">Strategic Insights</h3>
+            <div id="strategicInsights" class="small">
+              <!-- Will be populated with strategic insights -->
+            </div>
+            <div class="footer-note" style="margin-top:16px">Insights are generated based on your play patterns and match history.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-simulator" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="cols">
+          <div class="deck-simulator-container">
+            <div class="card">
+              <h3 style="margin:6px 0;color:var(--muted)">Probability Simulator</h3>
+              
+              <div class="simulator-controls">
+                <div class="group" style="flex:1;min-width:200px">
+                  <label class="small">Hand Size</label>
+                  <input type="number" id="simHandSize" class="modal-input" value="5" min="1" max="20">
+                </div>
+                <div class="group" style="flex:1;min-width:200px">
+                  <label class="small">Trials</label>
+                  <input type="number" id="simTrials" class="modal-input" value="100000" min="1000" max="10000000">
+                </div>
+                <div class="group" style="display:flex;align-items:flex-end;gap:8px">
+                  <input type="checkbox" id="autoSimulate" class="btn-check" checked>
+                  <label for="autoSimulate" class="btn-ghost">Auto-simulate</label>
+                  <button id="simulateBtn" class="btn">Simulate</button>
+                </div>
+              </div>
+
+              <div class="simulator-result">
+                <div class="result-display">
+                  <span id="simulationResult">0%</span>
+                </div>
+                <div class="small" style="color:var(--muted)">Probability of drawing combo</div>
+              </div>
+
+              <div class="deck-combo-inputs">
+                <div class="deck-input">
+                  <div class="input-header">
+                    <label class="small">Deck List</label>
+                    <div>
+                      <select id="deckPreset" class="form-select" style="display:inline-block;width:auto;margin-right:8px">
+                        <option value="default">Default Deck</option>
+                        <option value="custom">Custom</option>
+                      </select>
+                      <button id="newDeckBtn" class="btn-ghost">New</button>
+                    </div>
+                  </div>
+                  <div class="textarea-container">
+                    <textarea id="deckText" class="modal-input font-monospace" rows="15" spellcheck="false" style="width:100%;resize:vertical">
+# Add your deck here
+40 total
+3 card a
+3 card b
+3 card c
+3 card d
+3 card e
+3 card f
+1 card g
+2 draw2
+3 pickfrom6</textarea>
+                  </div>
+                </div>
+
+                <div class="combo-input">
+                  <div class="input-header">
+                    <label class="small">Combo Requirements</label>
+                    <div>
+                      <select id="comboPreset" class="form-select" style="display:inline-block;width:auto;margin-right:8px">
+                        <option value="default">Default Combo</option>
+                        <option value="custom">Custom</option>
+                      </select>
+                      <button id="newComboBtn" class="btn-ghost">New</button>
+                    </div>
+                  </div>
+                  <div class="textarea-container">
+                    <textarea id="comboText" class="modal-input font-monospace" rows="15" spellcheck="false" style="width:100%;resize:vertical">
+# Add your combo requirements here
+card a
+card b + (card c | card d)
+card b + 2 card e
+card b + card f + -1 card g</textarea>
+                  </div>
+                </div>
+              </div>
+
+              <div class="simulator-errors">
+                <div id="deckErrors" class="alert-text"></div>
+                <div id="comboErrors" class="alert-text"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card sidebar">
+            <h3 style="margin:6px 0;color:var(--muted)">How to Use</h3>
+            <div class="small" style="margin-bottom:12px">
+              Calculate the probability of drawing specific card combinations from your deck.
+            </div>
+            <ul style="padding-left:20px;color:var(--muted);font-size:14px;line-height:1.5">
+              <li><strong>Deck Format:</strong> One card per line: "3 Card Name"</li>
+              <li><strong>Total:</strong> Use "40 total" to set deck size</li>
+              <li><strong>Combos:</strong> Use + for AND, | for OR</li>
+              <li><strong>Copies:</strong> "2 card" means 2 copies</li>
+              <li><strong>In Deck:</strong> "-1 card" means must remain in deck</li>
+            </ul>
+            <div class="footer-note" style="margin-top:16px">
+              Special cards: draw2 (draw 2 extra), pickfrom6 (pick 1 from 6)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-meta" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="cols">
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div class="small">Meta Feed</div>
+              <div class="view-controls">
+                <button class="view-control-btn active" data-meta-view="all">All Players</button>
+                <button class="view-control-btn" data-meta-view="current">Current Player</button>
+                <button class="view-control-btn" data-meta-view="circle">Circle</button>
+              </div>
+            </div>
+
+            <div class="circle-selector" id="circleSelector" style="display:none">
+              <div class="small" style="margin-bottom:6px">Select Rating Circle</div>
+              <select id="circleSelect" class="modal-input">
+                <option value="1500-1550">1500-1550</option>
+                <option value="1550-1600">1550-1600</option>
+                <option value="1600-1650">1600-1650</option>
+                <option value="1650-1700">1650-1700</option>
+                <option value="1700-1750">1700-1750</option>
+                <option value="1750-1800">1750-1800</option>
+                <option value="1800-1850">1800-1850</option>
+                <option value="1850-1900">1850-1900</option>
+                <option value="1900+">1900+</option>
+              </select>
+            </div>
+
+            <div class="meta-grid" style="margin-top:12px">
+              <div class="card">
+                <div style="font-weight:700;margin-bottom:8px">Your Deck Usage</div>
+                <table id="metaYour"><thead><tr><th>Deck</th><th>Times</th><th>Winrate</th></tr></thead><tbody></tbody></table>
+              </div>
+              <div class="card">
+                <div style="font-weight:700;margin-bottom:8px">Opponent Deck Usage</div>
+                <table id="metaOpp"><thead><tr><th>Deck</th><th>Times</th><th>Winrate</th></tr></thead><tbody></tbody></table>
+              </div>
+            </div>
+
+            <div class="footer-note">Data updates automatically after each match. Export JSON to backup.</div>
+          </div>
+
+          <div class="card sidebar">
+            <div class="small" style="margin-bottom:8px">Export / Import</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="exportSessionBtn" class="btn-ghost">Export Session</button>
+              <button id="exportAllBtn2" class="btn-ghost">Export All</button>
+              <button id="importSessionBtn" class="btn-ghost">Import File</button>
+              <input type="file" id="importFileInput" accept="application/json" style="display:none">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-sessions" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="card">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+            <input id="newSessionName" placeholder="New session name" style="flex:1;padding:10px;border-radius:8px;background:var(--input-bg);border:1px solid var(--input-border)">
+            <button id="createSessionBtn" class="btn">Create</button>
+            <button id="refreshSessionsBtn" class="btn-ghost">Refresh</button>
+          </div>
+
+          <div id="sessionList" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto"></div>
+          <div class="footer-note">Sessions are stored locally. Click "Manage Sessions" in Match Submission to quickly jump.</div>
+        </div>
+      </section>
+
+      <section id="panel-deck-lists" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="card">
+          <h3 style="margin:6px 0;color:var(--muted)">Deck Lists</h3>
+          <div class="small" style="margin-bottom:16px">Create and manage your deck lists</div>
+          
+          <div style="display:flex;gap:12px;margin-bottom:16px">
+            <button id="addDeckListBtn" class="btn">Add New Deck List</button>
+          </div>
+          
+          <h4 style="margin:24px 0 12px 0;color:var(--muted)">Best Performing Decks</h4>
+          <div id="bestDecksContainer" class="best-decks-container">
+            <!-- Will be populated with best decks -->
+          </div>
+          
+          <h4 style="margin:24px 0 12px 0;color:var(--muted)">All Deck Lists</h4>
+          <div id="deckListsContainer" class="deck-list-container">
+            <!-- Will be populated with deck lists -->
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-settings" class="panel" role="tabpanel" aria-hidden="true">
+        <div class="cols">
+          <div class="card">
+            <h3 style="margin:6px 0;color:var(--muted)">Appearance Settings</h3>
+            
+            <div class="settings-group">
+              <div class="small" style="margin-bottom:8px">Theme</div>
+              <div class="theme-options">
+                <div class="theme-option active" data-theme="default">
+                  <div class="theme-preview" style="background:linear-gradient(135deg,#0f2027,#203a43,#2c5364)"></div>
+                  <div class="small">Default</div>
+                </div>
+                <div class="theme-option" data-theme="blue">
+                  <div class="theme-preview" style="background:linear-gradient(135deg,#0a1929,#1a3658,#2a4b7c)"></div>
+                  <div class="small">Blue</div>
+                </div>
+                <div class="theme-option" data-theme="green">
+                  <div class="theme-preview" style="background:linear-gradient(135deg,#0d2615,#1a472a,#276845)"></div>
+                  <div class="small">Green</div>
+                </div>
+                <div class="theme-option" data-theme="purple">
+                  <div class="theme-preview" style="background:linear-gradient(135deg,#1a0d2e,#2d1a4c,#45277a)"></div>
+                  <div class="small">Purple</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="settings-group">
+              <div class="small" style="margin-bottom:8px">Points Formula</div>
+              <div class="formula-options">
+                <div class="formula-option active" data-formula="rated">
+                  <div class="formula-title">Rated Formula</div>
+                  <div class="formula-desc">Start: 1500 • Win: +7 • Loss: -7</div>
+                </div>
+                <div class="formula-option" data-formula="dc">
+                  <div class="formula-title">DC Formula</div>
+                  <div class="formula-desc">Start: 0k • Win: +1k • Loss: -1k (or -0.5k if below 15k)</div>
+                </div>
+              </div>
+            </div>
+            
+            <div style="margin-top:24px">
+              <button id="resetSettings" class="btn-ghost">Reset to Default</button>
+            </div>
+          </div>
+          
+          <div class="card sidebar">
+            <h3 style="margin:6px 0;color:var(--muted)">About</h3>
+            <div class="small" style="margin-bottom:12px">
+              Duelist Tracker - Advanced Version
+            </div>
+            <div class="small" style="line-height:1.5">
+              Track your matches, analyze performance, and improve your strategy with advanced analytics and predictions.
+            </div>
+            <div class="footer-note" style="margin-top:16px">
+              All data is stored locally in your browser. Export your data regularly to prevent loss.
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="deckModal" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Add New Deck</h3>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="deckNameInput" class="modal-input" placeholder="Enter deck name" autofocus>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelDeckBtn" class="btn-ghost">Cancel</button>
+        <button id="confirmDeckBtn" class="btn">Add Deck</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="sessionModal" class="modal-overlay">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title">Create New Session</h3>
+      </div>
+      <div class="modal-body">
+        <div class="group">
+          <label class="small">Session Name</label>
+          <input type="text" id="sessionNameInput" class="modal-input" placeholder="Enter session name">
+        </div>
+        <div class="group" style="margin-top:16px">
+          <label class="small">Points Formula</label>
+          <select id="sessionFormulaSelect" class="modal-input">
+            <option value="rated">Rated Formula (1500 start, ±7)</option>
+            <option value="dc">DC Formula (0k start, ±1k/-0.5k)</option>
+          </select>
+        </div>
+        <div class="group" style="margin-top:16px">
+          <label class="small">Starting Points</label>
+          <input type="number" id="sessionStartPoints" class="modal-input" placeholder="1500">
+          <div class="small" style="margin-top:4px">Leave empty for default starting points</div>
+        </div>
+        <div class="group" style="margin-top:16px">
+          <label class="small">Default Deck</label>
+          <select id="sessionDefaultDeck" class="modal-input">
+            <option value="">No default deck</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelSessionBtn" class="btn-ghost">Cancel</button>
+        <button id="confirmSessionBtn" class="btn">Create Session</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="deckListModal" class="modal-overlay">
+    <div class="modal-dialog" style="max-width:500px">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Deck List</h3>
+      </div>
+      <div class="modal-body">
+        <div class="group">
+          <label class="small">Deck Name</label>
+          <input type="text" id="deckListName" class="modal-input" placeholder="Enter deck name">
+        </div>
+        <div class="group" style="margin-top:16px">
+          <label class="small">Deck Image URL (Optional)</label>
+          <input type="text" id="deckListImage" class="modal-input" placeholder="https://example.com/deck-image.jpg">
+        </div>
+        <div class="group" style="margin-top:16px">
+          <label class="small">Deck Description (Optional)</label>
+          <textarea id="deckListDescription" class="modal-input" placeholder="Describe your deck strategy..." rows="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelDeckListBtn" class="btn-ghost">Cancel</button>
+        <button id="confirmDeckListBtn" class="btn">Add Deck List</button>
+      </div>
+    </div>
+  
+  
+<!-- إضافة في body بعد div.app -->
+    <div class="app">
+      <div class="login-section">
+        <div id="loginForm" class="login-form">
+      <input type="text" id="username" placeholder="Username" class="modal-input" style="flex:1; min-width: 120px;">
+      <input type="password" id="password" placeholder="Password" class="modal-input" style="flex:1; min-width: 120px;">
+      <button id="loginBtn" class="btn">Login</button>
+      <button id="registerBtn" class="btn-ghost">Register</button>
+      </div>
+      <div id="userInfo" class="user-info" style="display:none;">
+      <div class="user-avatar" id="userAvatar">U</div>
+      <span id="userDisplayName">User</span>
+      <button id="logoutBtn" class="btn-ghost" style="margin-left: auto;">Logout</button>
+     </div>
+   </div>
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  </div>
+
+<script>
+// Constants & storage
+const LS_KEY = 'duelist_sessions_advanced';
+const LS_CUR = 'duelist_current_advanced';
+const LS_DECK_LISTS = 'duelist_deck_lists';
+const SETTINGS_KEY = 'duelist_settings';
+const START_POINTS_RATED = 1500;
+const START_POINTS_DC = 0;
+const DELTA_RATED = 7;
+const DELTA_DC_WIN = 1;
+const DELTA_DC_LOSS = 1;
+const DELTA_DC_LOSS_BELOW_15 = 0.5;
+const DC_THRESHOLD = 15;
+const defaultDecks = ["Branded","Ryzeal Mitsu","Mitsu Pure","Mitsu FS","Orcust","Maliss"];
+const API_BASE = '/api';
+let pointsChart = null;
+let trendChart = null;
+
+// Default settings
+const defaultSettings = {
+  theme: 'default',
+  pointsFormula: 'rated',
+  shareData: true,
+  showDeckLists: true
+};
+
+// DOM refs
+const deckModal = document.getElementById('deckModal');
+const deckNameInput = document.getElementById('deckNameInput');
+const cancelDeckBtn = document.getElementById('cancelDeckBtn');
+const confirmDeckBtn = document.getElementById('confirmDeckBtn');
+
+const sessionModal = document.getElementById('sessionModal');
+const sessionNameInput = document.getElementById('sessionNameInput');
+const sessionFormulaSelect = document.getElementById('sessionFormulaSelect');
+const sessionStartPoints = document.getElementById('sessionStartPoints');
+const sessionDefaultDeck = document.getElementById('sessionDefaultDeck');
+const cancelSessionBtn = document.getElementById('cancelSessionBtn');
+const confirmSessionBtn = document.getElementById('confirmSessionBtn');
+
+const deckListModal = document.getElementById('deckListModal');
+const deckListName = document.getElementById('deckListName');
+const deckListImage = document.getElementById('deckListImage');
+const deckListDescription = document.getElementById('deckListDescription');
+const cancelDeckListBtn = document.getElementById('cancelDeckListBtn');
+const confirmDeckListBtn = document.getElementById('confirmDeckListBtn');
+
+// Settings elements
+const themeOptions = document.querySelectorAll('.theme-option');
+const formulaOptions = document.querySelectorAll('.formula-option');
+const resetSettingsBtn = document.getElementById('resetSettings');
+const pointsInfo = document.getElementById('pointsInfo');
+
+// View elements
+const matrixViewButtons = document.querySelectorAll('[data-matrix-view]');
+const metaViewButtons = document.querySelectorAll('[data-meta-view]');
+const circleSelector = document.getElementById('circleSelector');
+const circleSelect = document.getElementById('circleSelect');
+
+// Deck lists elements
+const addDeckListBtn = document.getElementById('addDeckListBtn');
+const deckListsContainer = document.getElementById('deckListsContainer');
+const bestDecksContainer = document.getElementById('bestDecksContainer');
+
+// util
+function uid(){ 
+  return 's_' + Date.now() + '_' + Math.floor(Math.random()*1000); 
+}
+
+function nowISO(){ 
+  return new Date().toISOString(); 
+}
+
+function hexWithOpacity(hex, opacity){ 
+  hex = hex.replace('#',''); 
+  const r = parseInt(hex.substring(0,2),16); 
+  const g = parseInt(hex.substring(2,4),16); 
+  const b = parseInt(hex.substring(4,6),16); 
+  return `rgba(${r},${g},${b},${opacity})`; 
+}
+
+function escapeHtml(str){ 
+  return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); 
+}
+
+// Deck lists system
+function loadDeckLists() {
+  try {
+    return JSON.parse(localStorage.getItem(LS_DECK_LISTS)) || [];
+  } catch(e) {
+    return [];
+  }
+}
+
+function saveDeckLists(deckLists) {
+  localStorage.setItem(LS_DECK_LISTS, JSON.stringify(deckLists));
+}
+
+// Sessions system
+async function apiCall(endpoint, options = {}) {
+  try {
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+      },
+      ...options
+    });
+    
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('API call failed:', error);
+    throw error;
+  }
+}
+
+// دوال المستخدم
+async function loginUser(username, password) {
+  return await apiCall('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password })
+  });
+}
+
+async function registerUser(username, password) {
+  return await apiCall('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ username, password })
+  });
+}
+
+async function getCurrentUser() {
+  return await apiCall('/auth/me');
+}
+
+// دوال الجلسات
+async function getUserSessions(userId) {
+  return await apiCall(`/sessions/user/${userId}`);
+}
+
+async function createSession(sessionData) {
+  return await apiCall('/sessions', {
+    method: 'POST',
+    body: JSON.stringify(sessionData)
+  });
+}
+
+async function updateSession(sessionId, sessionData) {
+  return await apiCall(`/sessions/${sessionId}`, {
+    method: 'PUT',
+    body: JSON.stringify(sessionData)
+  });
+}
+
+async function deleteSession(sessionId) {
+  return await apiCall(`/sessions/${sessionId}`, {
+    method: 'DELETE'
+  });
+}
+
+// دوال الـ Tier List
+async function getTierListItems() {
+  return await apiCall('/tierlist');
+}
+
+async function uploadTierImage(imageData, title, description) {
+  const formData = new FormData();
+  formData.append('image', imageData);
+  formData.append('title', title);
+  formData.append('description', description);
+  
+  return await fetch(`${API_BASE}/tierlist`, {
+    method: 'POST',
+    body: formData
+  });
+}
+
+async function voteTierItem(itemId, voteType) {
+  return await apiCall(`/tierlist/${itemId}/vote`, {
+    method: 'POST',
+    body: JSON.stringify({ voteType })
+  });
+}
+
+// Settings functions
+function loadSettings() {
+  try {
+    const settings = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || defaultSettings;
+    return {...defaultSettings, ...settings};
+  } catch(e) {
+    return defaultSettings;
+  }
+}
+
+function saveSettings(settings) {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+function applySettings(settings) {
+  document.documentElement.setAttribute('data-theme', settings.theme);
+  
+  themeOptions.forEach(option => {
+    if (option.dataset.theme === settings.theme) {
+      option.classList.add('active');
+    } else {
+      option.classList.remove('active');
+    }
+  });
+  
+  formulaOptions.forEach(option => {
+    if (option.dataset.formula === settings.pointsFormula) {
+      option.classList.add('active');
+    } else {
+      option.classList.remove('active');
+    }
+  });
+  
+  updatePointsInfo(settings.pointsFormula);
+}
+
+function updatePointsInfo(formula) {
+  if (formula === 'rated') {
+    pointsInfo.innerHTML = `Start: <strong>${START_POINTS_RATED}</strong> • Win: <strong>+${DELTA_RATED}</strong> • Loss: <strong>-${DELTA_RATED}</strong>`;
+  } else {
+    pointsInfo.innerHTML = `Start: <strong>${START_POINTS_DC}k</strong> • Win: <strong>+${DELTA_DC_WIN}k</strong> • Loss: <strong>-${DELTA_DC_LOSS}k</strong> (or -${DELTA_DC_LOSS_BELOW_15}k if below ${DC_THRESHOLD}k)`;
+  }
+}
+
+// Initialize settings
+function initSettings() {
+  const settings = loadSettings();
+  applySettings(settings);
+  
+  themeOptions.forEach(option => {
+    option.addEventListener('click', function() {
+      const theme = this.dataset.theme;
+      const settings = loadSettings();
+      settings.theme = theme;
+      saveSettings(settings);
+      applySettings(settings);
+    });
+  });
+  
+  formulaOptions.forEach(option => {
+    option.addEventListener('click', function() {
+      const formula = this.dataset.formula;
+      const settings = loadSettings();
+      settings.pointsFormula = formula;
+      saveSettings(settings);
+      applySettings(settings);
+      
+      const sessions = getSessions();
+      Object.keys(sessions).forEach(id => {
+        const session = sessions[id];
+        session.pointsStart = formula === 'rated' ? START_POINTS_RATED : START_POINTS_DC;
+        recalcSession(session);
+      });
+      saveSessions(sessions);
+      
+      if (getCurrentId()) {
+        renderMatches();
+      }
+    });
+  });
+  
+  if (resetSettingsBtn) {
+    resetSettingsBtn.addEventListener('click', function() {
+      if (confirm('Reset all settings to default?')) {
+        saveSettings(defaultSettings);
+        applySettings(defaultSettings);
+        
+        const sessions = getSessions();
+        Object.keys(sessions).forEach(id => {
+          const session = sessions[id];
+          session.pointsStart = defaultSettings.pointsFormula === 'rated' ? START_POINTS_RATED : START_POINTS_DC;
+          recalcSession(session);
+        });
+        saveSessions(sessions);
+        
+        if (getCurrentId()) {
+          renderMatches();
+        }
+      }
+    });
+  }
+}
+
+// View controls
+function initViewControls() {
+  // Matrix view controls
+  matrixViewButtons.forEach(btn => {
+    btn.addEventListener('click', function() {
+      matrixViewButtons.forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      renderMatrix(getCurrentSession());
+    });
+  });
+  
+  // Meta view controls
+  metaViewButtons.forEach(btn => {
+    btn.addEventListener('click', function() {
+      metaViewButtons.forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      
+      if (this.dataset.metaView === 'circle') {
+        circleSelector.style.display = 'block';
+      } else {
+        circleSelector.style.display = 'none';
+      }
+      
+      renderMeta(getCurrentSession());
+    });
+  });
+  
+  // Circle selector
+  if (circleSelect) {
+    circleSelect.addEventListener('change', function() {
+      renderMeta(getCurrentSession());
+    });
+  }
+}
+
+// Deck lists system
+function initDeckLists() {
+  renderDeckLists();
+  
+  addDeckListBtn.addEventListener('click', function() {
+    showDeckListModal();
+  });
+  
+  // Modal events
+  cancelDeckListBtn.addEventListener('click', hideDeckListModal);
+  confirmDeckListBtn.addEventListener('click', addDeckListFromModal);
+  
+  deckListModal.addEventListener('click', function(e) {
+    if (e.target === deckListModal) {
+      hideDeckListModal();
+    }
+  });
+  
+  deckListName.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      addDeckListFromModal();
+    }
+  });
+}
+
+function showDeckListModal() {
+  deckListName.value = '';
+  deckListImage.value = '';
+  deckListDescription.value = '';
+  deckListModal.classList.add('active');
+  deckListName.focus();
+}
+
+function hideDeckListModal() {
+  deckListModal.classList.remove('active');
+}
+
+function addDeckListFromModal() {
+  const name = deckListName.value.trim();
+  if (!name) {
+    alert('Please enter a deck name');
+    return;
+  }
+  
+  const deckLists = loadDeckLists();
+  const deckList = {
+    id: 'deck_' + Date.now(),
+    name: name,
+    image: deckListImage.value.trim() || null,
+    description: deckListDescription.value.trim() || null,
+    createdAt: new Date().toISOString(),
+    stats: {
+      matches: 0,
+      wins: 0,
+      overallWR: '0%',
+      wrGoing1st: '0%',
+      wrGoing2nd: '0%'
+    }
+  };
+  
+  deckLists.push(deckList);
+  saveDeckLists(deckLists);
+  renderDeckLists();
+  hideDeckListModal();
+}
+
+function deleteDeckList(deckId) {
+  if (confirm('Are you sure you want to delete this deck list?')) {
+    const deckLists = loadDeckLists();
+    const updatedDeckLists = deckLists.filter(deck => deck.id !== deckId);
+    saveDeckLists(updatedDeckLists);
+    renderDeckLists();
+  }
+}
+
+function updateDeckListStats() {
+  const deckLists = loadDeckLists();
+  const sessions = getSessions();
+  
+  // Collect all matches from all sessions
+  let allMatches = [];
+  Object.values(sessions).forEach(session => {
+    allMatches = allMatches.concat(session.matches);
+  });
+  
+  // Update stats for each deck list
+  deckLists.forEach(deckList => {
+    const deckName = deckList.name;
+    const deckMatches = allMatches.filter(match => match.deck === deckName);
+    
+    if (deckMatches.length > 0) {
+      const wins = deckMatches.filter(match => match.result === 'Win').length;
+      const overallWR = Math.round(wins / deckMatches.length * 1000) / 10;
+      
+      const matches1st = deckMatches.filter(match => match.turn === '1st');
+      const wins1st = matches1st.filter(match => match.result === 'Win').length;
+      const wr1st = matches1st.length > 0 ? Math.round(wins1st / matches1st.length * 1000) / 10 : 0;
+      
+      const matches2nd = deckMatches.filter(match => match.turn === '2nd');
+      const wins2nd = matches2nd.filter(match => match.result === 'Win').length;
+      const wr2nd = matches2nd.length > 0 ? Math.round(wins2nd / matches2nd.length * 1000) / 10 : 0;
+      
+      deckList.stats = {
+        matches: deckMatches.length,
+        wins: wins,
+        overallWR: `${overallWR}%`,
+        wrGoing1st: `${wr1st}%`,
+        wrGoing2nd: `${wr2nd}%`
+      };
+    } else {
+      deckList.stats = {
+        matches: 0,
+        wins: 0,
+        overallWR: '0%',
+        wrGoing1st: '0%',
+        wrGoing2nd: '0%'
+      };
+    }
+  });
+  
+  saveDeckLists(deckLists);
+  return deckLists;
+}
+
+function renderDeckLists() {
+  const deckLists = updateDeckListStats();
+  
+  deckListsContainer.innerHTML = '';
+  bestDecksContainer.innerHTML = '';
+  
+  if (deckLists.length === 0) {
+    deckListsContainer.innerHTML = `
+      <div class="card" style="text-align:center;padding:40px;grid-column:1/-1">
+        <div style="font-size:18px;color:var(--muted);margin-bottom:8px">No deck lists found</div>
+        <div class="small">Create your first deck list!</div>
+      </div>
+    `;
+    return;
+  }
+  
+  // Show top 3 decks based on win rate
+  const bestDecks = [...deckLists]
+    .filter(deck => deck.stats.matches > 0)
+    .sort((a, b) => {
+      const aWR = parseFloat(a.stats.overallWR);
+      const bWR = parseFloat(b.stats.overallWR);
+      return bWR - aWR;
+    })
+    .slice(0, 3);
+  
+  if (bestDecks.length > 0) {
+    bestDecks.forEach((deck, index) => {
+      const bestDeckCard = document.createElement('div');
+      bestDeckCard.className = 'best-deck-card';
+      
+      let rankColor = '';
+      if (index === 0) rankColor = 'var(--warn)';
+      else if (index === 1) rankColor = 'var(--muted)';
+      else if (index === 2) rankColor = '#cd7f32'; // Bronze
+      
+      bestDeckCard.innerHTML = `
+        <div class="best-deck-name">${escapeHtml(deck.name)}</div>
+        <div class="best-deck-wr" style="color:${rankColor}">${deck.stats.overallWR}</div>
+        <div class="best-deck-matches">${deck.stats.matches} matches</div>
+      `;
+      
+      bestDecksContainer.appendChild(bestDeckCard);
+    });
+  } else {
+    bestDecksContainer.innerHTML = `
+      <div class="card" style="text-align:center;padding:20px;grid-column:1/-1">
+        <div class="small">Play matches with your decks to see performance stats</div>
+      </div>
+    `;
+  }
+  
+  // Show all deck lists
+  deckLists.forEach(deckList => {
+    const deckListCard = document.createElement('div');
+    deckListCard.className = 'deck-list-card';
+    
+    deckListCard.innerHTML = `
+      <div class="deck-list-header">
+        <div style="font-weight:700">${escapeHtml(deckList.name)}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="small">${new Date(deckList.createdAt).toLocaleDateString()}</div>
+          <button class="delete-btn" data-deck-id="${deckList.id}" title="Delete deck list">🗑️</button>
+        </div>
+      </div>
+      
+      ${deckList.image ? 
+        `<div class="deck-list-image">
+          <img src="${deckList.image}" alt="${deckList.name}" style="width:100%;border-radius:8px">
+        </div>` : 
+        `<div class="deck-list-image">
+          <div class="small">No image</div>
+        </div>`
+      }
+      
+      ${deckList.description ? 
+        `<div style="margin-bottom:12px;font-size:14px">${escapeHtml(deckList.description)}</div>` : 
+        ''
+      }
+      
+      <div class="deck-list-stats">
+        <div class="deck-list-stat">
+          <div class="deck-list-stat-value">${deckList.stats.overallWR}</div>
+          <div class="deck-list-stat-label">Overall WR</div>
+        </div>
+        <div class="deck-list-stat">
+          <div class="deck-list-stat-value">${deckList.stats.wrGoing1st}</div>
+          <div class="deck-list-stat-label">WR Going 1st</div>
+        </div>
+        <div class="deck-list-stat">
+          <div class="deck-list-stat-value">${deckList.stats.wrGoing2nd}</div>
+          <div class="deck-list-stat-label">WR Going 2nd</div>
+        </div>
+        <div class="deck-list-stat">
+          <div class="deck-list-stat-value">${deckList.stats.matches}</div>
+          <div class="deck-list-stat-label">Matches</div>
+        </div>
+      </div>
+    `;
+    
+    // Add delete button event listener
+    const deleteBtn = deckListCard.querySelector('.delete-btn');
+    deleteBtn.addEventListener('click', function() {
+      const deckId = this.getAttribute('data-deck-id');
+      deleteDeckList(deckId);
+    });
+    
+    deckListsContainer.appendChild(deckListCard);
+  });
+}
+
+// Modal functions
+function showDeckModal() {
+  deckNameInput.value = '';
+  deckModal.classList.add('active');
+  deckNameInput.focus();
+}
+
+function hideDeckModal() {
+  deckModal.classList.remove('active');
+}
+
+function addDeckFromModal() {
+  const name = deckNameInput.value.trim();
+  if (!name) return;
+  
+  const cur = getCurrentId();
+  if(!cur){ 
+    alert('Create/select a session first'); 
+    return; 
+  }
+  
+  const sessions = getSessions();
+  const s = sessions[cur];
+  if(!s.decks) s.decks = defaultDecks.slice();
+  
+  if(s.decks.includes(name)){ 
+    alert('Deck already exists'); 
+    return; 
+  }
+  
+  s.decks.push(name);
+  saveSessions(sessions);
+  populateDecks();
+  renderMatches();
+  hideDeckModal();
+}
+
+// Session modal functions
+function showSessionModal() {
+  sessionNameInput.value = '';
+  sessionFormulaSelect.value = 'rated';
+  sessionStartPoints.value = '';
+  
+  // Populate default deck options
+  sessionDefaultDeck.innerHTML = '<option value="">No default deck</option>';
+  const sessions = getSessions();
+  const cur = getCurrentId();
+  if (cur && sessions[cur] && sessions[cur].decks) {
+    sessions[cur].decks.forEach(deck => {
+      const option = document.createElement('option');
+      option.value = deck;
+      option.textContent = deck;
+      sessionDefaultDeck.appendChild(option);
+    });
+  } else {
+    defaultDecks.forEach(deck => {
+      const option = document.createElement('option');
+      option.value = deck;
+      option.textContent = deck;
+      sessionDefaultDeck.appendChild(option);
+    });
+  }
+  
+  sessionModal.classList.add('active');
+  sessionNameInput.focus();
+}
+
+function hideSessionModal() {
+  sessionModal.classList.remove('active');
+}
+
+function createSessionFromModal() {
+  const name = sessionNameInput.value.trim();
+  if (!name) {
+    alert('Please enter a session name');
+    return;
+  }
+  
+  const formula = sessionFormulaSelect.value;
+  const startPoints = sessionStartPoints.value ? parseInt(sessionStartPoints.value) : null;
+  const defaultDeck = sessionDefaultDeck.value;
+  
+  const sessions = getSessions();
+  const id = uid();
+  
+  let pointsStart;
+  if (startPoints !== null) {
+    pointsStart = startPoints;
+  } else {
+    pointsStart = formula === 'rated' ? START_POINTS_RATED : START_POINTS_DC;
+  }
+  
+  sessions[id] = { 
+    id, 
+    name, 
+    createdAt: nowISO(), 
+    matches: [], 
+    decks: defaultDecks.slice(), 
+    pointsStart,
+    defaultDeck: defaultDeck || null
+  };
+  
+  saveSessions(sessions);
+  setCurrentId(id);
+  renderAll();
+  hideSessionModal();
+  
+  if (defaultDeck) {
+    setTimeout(() => {
+      const deckSelect = document.getElementById('deckSelect');
+      if (deckSelect) {
+        deckSelect.value = defaultDeck;
+      }
+    }, 100);
+  }
+}
+
+// Event listeners for modals
+cancelDeckBtn.addEventListener('click', hideDeckModal);
+confirmDeckBtn.addEventListener('click', addDeckFromModal);
+
+cancelSessionBtn.addEventListener('click', hideSessionModal);
+confirmSessionBtn.addEventListener('click', createSessionFromModal);
+
+deckModal.addEventListener('click', function(e) {
+  if (e.target === deckModal) {
+    hideDeckModal();
+  }
+});
+
+sessionModal.addEventListener('click', function(e) {
+  if (e.target === sessionModal) {
+    hideSessionModal();
+  }
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    if (deckModal.classList.contains('active')) {
+      hideDeckModal();
+    }
+    if (sessionModal.classList.contains('active')) {
+      hideSessionModal();
+    }
+    if (deckListModal.classList.contains('active')) {
+      hideDeckListModal();
+    }
+  }
+});
+
+deckNameInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    addDeckFromModal();
+  }
+});
+
+sessionNameInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    createSessionFromModal();
+  }
+});
+
+// bootstrap
+(function bootstrap(){
+  // Create default session if none exists
+  const sessions = getSessions();
+  if (Object.keys(sessions).length === 0) {
+    createSession('Default Session');
+  }
+})();
+
+// matrix update
+async function getAllPlayersData() {
+  try {
+    const response = await fetch('/api/players');
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching players data:', error);
+    return [];
+  }
+}
+
+// DOM refs
+const tabs = document.querySelectorAll('.tab');
+const panels = document.querySelectorAll('.panel');
+
+const sessionSelect = document.getElementById('sessionSelect');
+const openSessionsBtn = document.getElementById('openSessionsBtn');
+
+const deckSelect = document.getElementById('deckSelect');
+const oppSelect = document.getElementById('oppSelect');
+const addDeckBtn = document.getElementById('addDeckBtn');
+const addOppBtn = document.getElementById('addOppBtn');
+const resultSelect = document.getElementById('resultSelect');
+const turnOrderSelect = document.getElementById('turnOrder');
+const ptsAfterOverride = document.getElementById('ptsAfterOverride');
+const addMatchBtn = document.getElementById('addMatchBtn');
+const clearSessionBtn = document.getElementById('clearSessionBtn');
+
+const matchesTbody = document.querySelector('#matchesTable tbody');
+const summaryLine = document.getElementById('summaryLine');
+const alertBox = document.getElementById('alertBox');
+
+const matrixContainer = document.getElementById('matrixContainer');
+const deckPerfTableBody = document.querySelector('#deckPerfTable tbody');
+
+const metaYourTbody = document.querySelector('#metaYour tbody');
+const metaOppTbody = document.querySelector('#metaOpp tbody');
+
+const exportSessionBtn = document.getElementById('exportSessionBtn');
+const exportAllBtn2 = document.getElementById('exportAllBtn2');
+const importSessionBtn = document.getElementById('importSessionBtn');
+const importFileInput = document.getElementById('importFileInput');
+
+const newSessionName = document.getElementById('newSessionName');
+const createSessionBtn = document.getElementById('createSessionBtn');
+const sessionList = document.getElementById('sessionList');
+const refreshSessionsBtn = document.getElementById('refreshSessionsBtn');
+
+// New tab elements
+const predDeckSelect = document.getElementById('predDeckSelect');
+const predOppSelect = document.getElementById('predOppSelect');
+const predTurnOrder = document.getElementById('predTurnOrder');
+const predictBtn = document.getElementById('predictBtn');
+const predictionResult = document.getElementById('predictionResult');
+const winProbability = document.getElementById('winProbability');
+const confidenceFill = document.getElementById('confidenceFill');
+const confidenceValue = document.getElementById('confidenceValue');
+const overallWR = document.getElementById('overallWR');
+const turnWR = document.getElementById('turnWR');
+const matchupWR = document.getElementById('matchupWR');
+const recentWR = document.getElementById('recentWR');
+const predictionInsight = document.getElementById('predictionInsight');
+const recommendedDecks = document.getElementById('recommendedDecks');
+
+const compareDeck1 = document.getElementById('compareDeck1');
+const compareDeck2 = document.getElementById('compareDeck2');
+const compareBtn = document.getElementById('compareBtn');
+const comparisonResult = document.getElementById('comparisonResult');
+const deck1Name = document.getElementById('deck1Name');
+const deck2Name = document.getElementById('deck2Name');
+const deck1WR = document.getElementById('deck1WR');
+const deck2WR = document.getElementById('deck2WR');
+const deck1Matches = document.getElementById('deck1Matches');
+const deck2Matches = document.getElementById('deck2Matches');
+const deck1Streak = document.getElementById('deck1Streak');
+const deck2Streak = document.getElementById('deck2Streak');
+const deck1Turn1WR = document.getElementById('deck1Turn1WR');
+const deck1Turn2WR = document.getElementById('deck1Turn2WR');
+const deck2Turn1WR = document.getElementById('deck2Turn1WR');
+const deck2Turn2WR = document.getElementById('deck2Turn2WR');
+const h2hAnalysis = document.getElementById('h2hAnalysis');
+
+const trendChartCanvas = document.getElementById('trendChart');
+const avgWinRate = document.getElementById('avgWinRate');
+const consistencyScore = document.getElementById('consistencyScore');
+const improvementRate = document.getElementById('improvementRate');
+const metaAdaptation = document.getElementById('metaAdaptation');
+const timeAnalysis = document.getElementById('timeAnalysis');
+const sessionAnalysis = document.getElementById('sessionAnalysis');
+const strategicInsights = document.getElementById('strategicInsights');
+
+// Probability Simulator tab elements
+const simHandSize = document.getElementById('simHandSize');
+const simTrials = document.getElementById('simTrials');
+const autoSimulate = document.getElementById('autoSimulate');
+const simulateBtn = document.getElementById('simulateBtn');
+const simulationResult = document.getElementById('simulationResult');
+const deckPreset = document.getElementById('deckPreset');
+const comboPreset = document.getElementById('comboPreset');
+const newDeckBtn = document.getElementById('newDeckBtn');
+const newComboBtn = document.getElementById('newComboBtn');
+const deckText = document.getElementById('deckText');
+const comboText = document.getElementById('comboText');
+const deckErrors = document.getElementById('deckErrors');
+const comboErrors = document.getElementById('comboErrors');
+
+// Tabs behavior
+tabs.forEach(t => {
+  t.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    const target = t.dataset.tab;
+    
+    panels.forEach(p => {
+      if(p.id === 'panel-' + target) {
+        p.classList.add('show');
+        p.setAttribute('aria-hidden','false');
+        
+        if(target === 'stats') {
+          setTimeout(() => {
+            const cur = getCurrentId();
+            if(cur) {
+              const sessions = getSessions();
+              updateChart(sessions[cur]);
+            }
+          }, 100);
+        } else if(target === 'predictions') {
+          updatePredictionDecks();
+        } else if(target === 'comparison') {
+          updateComparisonDecks();
+        } else if(target === 'analysis') {
+          updateAdvancedAnalysis();
+        } else if(target === 'simulator') {
+          // Update simulator if needed
+        } else if(target === 'deck-lists') {
+          renderDeckLists();
+        }
+      } else {
+        p.classList.remove('show');
+        p.setAttribute('aria-hidden','true');
+      }
+    });
+    
+    if(target === 'stats' && pointsChart) {
+      setTimeout(() => {
+        if (pointsChart) {
+          pointsChart.resize();
+        }
+      }, 300);
+    }
+  });
+});
+
+// Sessions CRUD
+function getSessions(){ 
+  return loadAllSessions(); 
+}
+
+function getCurrentSession() {
+  const cur = getCurrentId();
+  if (!cur) return null;
+  return getSessions()[cur];
+}
+
+function saveSessions(obj){ 
+  saveAllSessions(obj); 
+}
+
+function createSession(name){
+  const sessions = getSessions();
+  const id = uid();
+  const settings = loadSettings();
+  const startPoints = settings.pointsFormula === 'rated' ? START_POINTS_RATED : START_POINTS_DC;
+  
+  sessions[id] = { 
+    id, 
+    name: name || ('Session ' + new Date().toLocaleString()), 
+    createdAt: nowISO(), 
+    matches: [], 
+    decks: defaultDecks.slice(), 
+    pointsStart: startPoints
+  };
+  saveSessions(sessions);
+  setCurrentId(id);
+  renderAll();
+  return id;
+}
+
+function deleteSession(id){
+  const sessions = getSessions();
+  delete sessions[id];
+  saveSessions(sessions);
+  if(getCurrentId() === id){
+    const keys = Object.keys(sessions);
+    setCurrentId(keys.length ? keys[0] : null);
+  }
+  renderAll();
+}
+
+function renameSession(id, newName){
+  const sessions = getSessions();
+  if(sessions[id]){ 
+    sessions[id].name = newName; 
+    saveSessions(sessions); 
+    renderAll(); 
+    return true;
+  }
+  return false;
+}
+
+// recalc points with formula support
+function recalcSession(session){
+  const settings = loadSettings();
+  const formula = settings.pointsFormula;
+  
+  let pts = session.pointsStart;
+  let peak = pts;
+
+  for(let i = 0; i < session.matches.length; i++){
+    session.matches[i].pointsBefore = pts;
+    
+    // Check if there's a custom points after value
+    if (session.matches[i].customPointsAfter !== undefined) {
+      pts = session.matches[i].customPointsAfter;
+    } else {
+      if(formula === 'rated') {
+        pts = session.matches[i].result === 'Win' ? pts + DELTA_RATED : pts - DELTA_RATED;
+      } else {
+        if(session.matches[i].result === 'Win') {
+          pts += DELTA_DC_WIN;
+        } else {
+          pts -= (pts < DC_THRESHOLD) ? DELTA_DC_LOSS_BELOW_15 : DELTA_DC_LOSS;
+        }
+      }
+    }
+    
+    session.matches[i].pointsAfter = pts;
+    
+    if (pts > peak) {
+      peak = pts;
+    }
+  }
+  
+  session.peakPoints = peak;
+}
+
+// Rendering helpers
+function populateSessionSelect(){
+  const sessions = getSessions();
+  
+  sessionSelect.innerHTML = '';
+  Object.keys(sessions).forEach(id => {
+    const session = sessions[id];
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = session.name + ' (' + session.matches.length + ')';
+    sessionSelect.appendChild(opt);
+  });
+  
+  const cur = getCurrentId();
+  if(cur && sessions[cur]) {
+    sessionSelect.value = cur;
+  } else if(sessionSelect.options.length) { 
+    sessionSelect.selectedIndex = 0; 
+    setCurrentId(sessionSelect.value); 
+  }
+}
+
+function populateDecks(){
+  const cur = getCurrentId();
+  const sessions = getSessions();
+  deckSelect.innerHTML = ''; 
+  oppSelect.innerHTML = '';
+  
+  let list = defaultDecks.slice();
+  if(cur && sessions[cur] && sessions[cur].decks) {
+    list = sessions[cur].decks;
+  }
+  
+  list.forEach(d => {
+    const o1 = document.createElement('option'); 
+    o1.value = d; 
+    o1.textContent = d; 
+    deckSelect.appendChild(o1);
+    
+    const o2 = document.createElement('option'); 
+    o2.value = d; 
+    o2.textContent = d; 
+    oppSelect.appendChild(o2);
+  });
+  
+  if (cur && sessions[cur] && sessions[cur].defaultDeck) {
+    const defaultDeck = sessions[cur].defaultDeck;
+    if (list.includes(defaultDeck)) {
+      deckSelect.value = defaultDeck;
+    }
+  }
+}
+
+// Render matches table and update stats
+function renderMatches(){
+  matchesTbody.innerHTML = '';
+  const cur = getCurrentId();
+  if(!cur) { 
+    summaryLine.textContent = 'No session selected'; 
+    return; 
+  }
+  
+  const sessions = getSessions();
+  const s = sessions[cur];
+  recalcSession(s);
+  
+  const settings = loadSettings();
+  const isDCFormula = settings.pointsFormula === 'dc';
+  
+  s.matches.forEach((m, index) => {
+    const tr = document.createElement('tr');
+    const resText = m.result === 'Win' ? '🏆 Win' : '❌ Loss';
+    
+    const formatPoints = (pts) => isDCFormula ? `${pts}k` : pts;
+    
+    tr.innerHTML = `
+      <td>${escapeHtml(m.deck)}</td>
+      <td>${escapeHtml(m.opp)}</td>
+      <td>${resText}</td>
+      <td>${escapeHtml(m.turn || '')}</td>
+      <td>${formatPoints(m.pointsBefore)}</td>
+      <td>${formatPoints(m.pointsAfter)}</td>
+    `;
+    matchesTbody.appendChild(tr);
+  });
+  
+  const total = s.matches.length;
+  const wins = s.matches.filter(x => x.result === 'Win').length;
+  const pts = total ? s.matches[s.matches.length - 1].pointsAfter : s.pointsStart;
+  const wr = total ? Math.round(wins / total * 1000) / 10 + '%' : '0%';
+  
+  const formatPoints = (pts) => isDCFormula ? `${pts}k` : pts;
+  
+  summaryLine.textContent = `Matches: ${total} • Points: ${formatPoints(pts)} • Winrate: ${wr}`;
+  
+  renderDeckPerf(s);
+  renderMatrix(s);
+  renderMeta(s);
+  updateChart(s);
+  checkConsecutiveLosses(s);
+  
+  saveSessions(sessions);
+}
+
+// Deck performance with WR 1st / WR 2nd
+function renderDeckPerf(session){
+  deckPerfTableBody.innerHTML = '';
+  const decks = session.decks || defaultDecks;
+  
+  decks.forEach(d => {
+    const matches = session.matches.filter(m => m.deck === d);
+    const wins = matches.filter(m => m.result === 'Win').length;
+    
+    const matches1 = matches.filter(m => m.turn === '1st');
+    const wins1 = matches1.filter(m => m.result === 'Win').length;
+    const matches2 = matches.filter(m => m.turn === '2nd');
+    const wins2 = matches2.filter(m => m.result === 'Win').length;
+    
+    const wr = matches.length ? (Math.round(wins / matches.length * 1000) / 10 + '%') : '-';
+    const wr1 = matches1.length ? (Math.round(wins1 / matches1.length * 1000) / 10 + '%') : '-';
+    const wr2 = matches2.length ? (Math.round(wins2 / matches2.length * 1000) / 10 + '%') : '-';
+    
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(d)}</td>
+      <td>${matches.length}</td>
+      <td>${wins}</td>
+      <td>${wr}</td>
+      <td>${wr1}</td>
+      <td>${wr2}</td>
+    `;
+    deckPerfTableBody.appendChild(tr);
+  });
+}
+
+// matrix building
+async function renderMatrix(session, playerId = null) {
+  matrixContainer.innerHTML = '';
+  const decks = session.decks || defaultDecks;
+  
+  const matrix = {};
+  decks.forEach(r => { 
+    matrix[r] = {}; 
+    decks.forEach(c => matrix[r][c] = {w:0, l:0}); 
+  });
+  
+  // Get selected matrix view
+  const matrixView = document.querySelector('[data-matrix-view].active').dataset.matrixView;  
+   let matchesToUse = session.matches;
+  
+  if (matrixView === 'all') {
+    // استخدام بيانات من جميع اللاعبين
+    const allPlayersData = await getAllPlayersData();
+    
+    matchesToUse = [];
+    allPlayersData.forEach(player => {
+      if (player.sessions) {
+        Object.values(player.sessions).forEach(s => {
+          matchesToUse = matchesToUse.concat(s.matches);
+        });
+      }
+    });
+  }
+  
+  matchesToUse.forEach(m => {
+    if(!matrix[m.deck]) matrix[m.deck] = {};
+    if(!matrix[m.deck][m.opp]) matrix[m.deck][m.opp] = {w:0, l:0};
+    
+    if(m.result === 'Win') matrix[m.deck][m.opp].w++;
+    else matrix[m.deck][m.opp].l++;
+  });
+  
+  const tbl = document.createElement('table');
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  headRow.appendChild(document.createElement('th'));
+  
+  decks.forEach(d => { 
+    const th = document.createElement('th'); 
+    th.textContent = d; 
+    headRow.appendChild(th); 
+  });
+  
+  thead.appendChild(headRow);
+  tbl.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  decks.forEach(r => {
+    const tr = document.createElement('tr');
+    const th = document.createElement('th'); 
+    th.style.textAlign = 'left'; 
+    th.style.paddingLeft = '8px'; 
+    th.textContent = r; 
+    tr.appendChild(th);
+    
+    decks.forEach(c => {
+      const td = document.createElement('td');
+      const stat = (matrix[r] && matrix[r][c]) ? matrix[r][c] : {w:0, l:0};
+      const total = stat.w + stat.l;
+      
+      if(total === 0){
+        td.innerHTML = `<div class="cell" style="background:${hexWithOpacity('#101418',0.9)};color:var(--muted)">—</div>`;
+      } else {
+        const pct = Math.round((stat.w / total) * 1000) / 10;
+        let bgColor = '#999';
+        
+        if(pct >= 70) bgColor = hexWithOpacity('#23c46b', 0.94);
+        else if(pct >= 40) bgColor = hexWithOpacity('#f0b429', 0.92);
+        else bgColor = hexWithOpacity('#ff6b6b', 0.92);
+        
+        td.innerHTML = `
+          <div class="cell" style="background:${bgColor};color:#021014">
+            <div class="pct">${pct}%</div>
+            <div class="wl">${stat.w} - ${stat.l}</div>
+          </div>
+        `;
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  
+  tbl.appendChild(tbody);
+  matrixContainer.appendChild(tbl);
+}
+
+// meta feed
+function renderMeta(session){
+  metaYourTbody.innerHTML = ''; 
+  metaOppTbody.innerHTML = '';
+  
+  // Get selected meta view
+  const metaView = document.querySelector('[data-meta-view].active').dataset.metaView;
+  
+  let matchesToUse = session.matches;
+  
+  if (metaView === 'all') {
+    // Use data from all sessions
+    const sessions = getSessions();
+    
+    matchesToUse = [];
+    Object.values(sessions).forEach(s => {
+      matchesToUse = matchesToUse.concat(s.matches);
+    });
+  } else if (metaView === 'circle') {
+    // Use data from selected circle
+    const circle = circleSelect.value;
+    const sessions = getSessions();
+    
+    matchesToUse = [];
+    Object.values(sessions).forEach(s => {
+      // In a real app, we would filter players based on their rating
+      matchesToUse = matchesToUse.concat(s.matches);
+    });
+  }
+  
+  const yourMap = {}; 
+  const oppMap = {};
+  
+  matchesToUse.forEach(m => {
+    yourMap[m.deck] = yourMap[m.deck] || {t:0, w:0}; 
+    oppMap[m.opp] = oppMap[m.opp] || {t:0, w:0};
+    
+    yourMap[m.deck].t++; 
+    if(m.result === 'Win') yourMap[m.deck].w++;
+    
+    oppMap[m.opp].t++; 
+    if(m.result === 'Loss') oppMap[m.opp].w++;
+  });
+  
+  const yourArr = Object.keys(yourMap)
+    .map(k => ({deck:k, times: yourMap[k].t, wins: yourMap[k].w}))
+    .sort((a,b) => b.times - a.times);
+    
+  const oppArr = Object.keys(oppMap)
+    .map(k => ({deck:k, times: oppMap[k].t, wins: oppMap[k].w}))
+    .sort((a,b) => b.times - a.times);
+  
+  yourArr.slice(0,10).forEach(x => {
+    const wr = x.times ? (Math.round(x.wins / x.times * 1000) / 10 + '%') : '-';
+    const tr = document.createElement('tr'); 
+    tr.innerHTML = `<td>${escapeHtml(x.deck)}</td><td>${x.times}</td><td>${wr}</td>`; 
+    metaYourTbody.appendChild(tr);
+  });
+  
+  oppArr.slice(0,10).forEach(x => {
+    const wr = x.times ? (Math.round(x.wins / x.times * 1000) / 10 + '%') : '-';
+    const tr = document.createElement('tr'); 
+    tr.innerHTML = `<td>${escapeHtml(x.deck)}</td><td>${x.times}</td><td>${wr}</td>`; 
+    metaOppTbody.appendChild(tr);
+  });
+}
+
+// chart
+function updateChart(session){
+  const canvas = document.getElementById('pointsChart');
+  const ctx = canvas.getContext('2d');
+  
+  if(pointsChart) {
+    pointsChart.destroy();
+    pointsChart = null;
+  }
+  
+  if(session.matches.length > 0) {
+    const labels = session.matches.map((_, i) => i + 1);
+    const data = session.matches.map(m => m.pointsAfter);
+    
+    pointsChart = new Chart(ctx, {
+      type: 'line',
+      data: { 
+        labels, 
+        datasets: [
+          { 
+            label: 'Points', 
+            data, 
+            tension: 0.28, 
+            borderColor: 'rgba(124,92,255,0.95)', 
+            backgroundColor: 'rgba(124,92,255,0.08)', 
+            fill: true, 
+            pointRadius: 3,
+            borderWidth: 2
+          }
+        ] 
+      },
+      options: { 
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { 
+          legend: { 
+            display: false 
+          } 
+        }, 
+        scales: {
+          x: {
+            title: { 
+              display: true, 
+              text: 'Match #',
+              color: 'var(--muted)'
+            },
+            grid: {
+              color: 'rgba(255,255,255,0.05)'
+            },
+            ticks: {
+              color: 'var(--muted)'
+            }
+          }, 
+          y: {
+            title: { 
+              display: true, 
+              text: 'Points',
+              color: 'var(--muted)'
+            },
+            grid: {
+              color: 'rgba(255,255,255,0.05)'
+            },
+            ticks: {
+              color: 'var(--muted)'
+            }
+          }
+        },
+        animation: {
+          duration: 300,
+          easing: 'easeOutQuart'
+        }
+      }
+    });
+  } else {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'var(--muted)';
+    ctx.textAlign = 'center';
+    ctx.font = '14px Inter';
+    ctx.fillText('No data available', canvas.width / 2, canvas.height / 2);
+  }
+}
+
+// Prediction system
+function updatePredictionDecks() {
+  const cur = getCurrentId();
+  if (!cur) return;
+  
+  const sessions = getSessions();
+  const s = sessions[cur];
+  const decks = s.decks || defaultDecks;
+  
+  predDeckSelect.innerHTML = '';
+  predOppSelect.innerHTML = '';
+  
+  decks.forEach(d => {
+    const o1 = document.createElement('option'); 
+    o1.value = d; 
+    o1.textContent = d; 
+    predDeckSelect.appendChild(o1);
+    
+    const o2 = document.createElement('option'); 
+    o2.value = d; 
+    o2.textContent = d; 
+    predOppSelect.appendChild(o2);
+  });
+  
+  updateRecommendedDecks(s);
+}
+
+function predictMatch() {
+  const cur = getCurrentId();
+  if (!cur) {
+    alert('Please select a session first');
+    return;
+  }
+  
+  const yourDeck = predDeckSelect.value;
+  const oppDeck = predOppSelect.value;
+  const turnOrder = predTurnOrder.value;
+  
+  if (!yourDeck || !oppDeck) {
+    alert('Please select both decks');
+    return;
+  }
+  
+  const sessions = getSessions();
+  const s = sessions[cur];
+  
+  const prediction = calculatePrediction(s, yourDeck, oppDeck, turnOrder);
+  
+  winProbability.textContent = `${prediction.winProbability}%`;
+  confidenceFill.style.width = `${prediction.confidence}%`;
+  confidenceValue.textContent = `${prediction.confidence}% Confidence`;
+  overallWR.textContent = `${prediction.overallWR}%`;
+  turnWR.textContent = `${prediction.turnWR}%`;
+  matchupWR.textContent = `${prediction.matchupWR}%`;
+  recentWR.textContent = `${prediction.recentWR}%`;
+  predictionInsight.textContent = prediction.insight;
+  
+  predictionResult.style.display = 'block';
+}
+
+function calculatePrediction(session, yourDeck, oppDeck, turnOrder) {
+  const matches = session.matches;
+  
+  const overallMatches = matches.filter(m => m.deck === yourDeck);
+  const overallWins = overallMatches.filter(m => m.result === 'Win').length;
+  const overallWR = overallMatches.length > 0 ? Math.round(overallWins / overallMatches.length * 100) : 50;
+  
+  const turnMatches = matches.filter(m => m.deck === yourDeck && m.turn === turnOrder);
+  const turnWins = turnMatches.filter(m => m.result === 'Win').length;
+  const turnWR = turnMatches.length > 0 ? Math.round(turnWins / turnMatches.length * 100) : 50;
+  
+  const matchupMatches = matches.filter(m => m.deck === yourDeck && m.opp === oppDeck);
+  const matchupWins = matchupMatches.filter(m => m.result === 'Win').length;
+  const matchupWR = matchupMatches.length > 0 ? Math.round(matchupWins / matchupMatches.length * 100) : 50;
+  
+  const recentMatches = matches.filter(m => m.deck === yourDeck).slice(-10);
+  const recentWins = recentMatches.filter(m => m.result === 'Win').length;
+  const recentWR = recentMatches.length > 0 ? Math.round(recentWins / recentMatches.length * 100) : 50;
+  
+  const winProbability = Math.round(
+    (overallWR * 0.3) + (turnWR * 0.2) + (matchupWR * 0.3) + (recentWR * 0.2)
+  );
+  
+  let confidence = 0;
+  if (overallMatches.length >= 5) confidence += 30;
+  if (turnMatches.length >= 3) confidence += 20;
+  if (matchupMatches.length >= 2) confidence += 30;
+  if (recentMatches.length >= 3) confidence += 20;
+  
+  let insight = "Based on your historical performance, ";
+  if (winProbability >= 70) {
+    insight += "you have a strong advantage in this matchup. Consider playing aggressively.";
+  } else if (winProbability >= 55) {
+    insight += "you have a slight advantage. Focus on your game plan and avoid risky plays.";
+  } else if (winProbability >= 45) {
+    insight += "this is a fairly even matchup. The outcome will likely depend on skill and luck.";
+  } else {
+    insight += "you're at a disadvantage. Consider a different deck or focus on countering their strategy.";
+  }
+  
+  if (turnOrder === '1st' && turnWR > 55) {
+    insight += " Your performance going first is particularly strong.";
+  } else if (turnOrder === '2nd' && turnWR > 55) {
+    insight += " Your performance going second is particularly strong.";
+  }
+  
+  return {
+    winProbability,
+    confidence,
+    overallWR,
+    turnWR,
+    matchupWR,
+    recentWR,
+    insight
+  };
+}
+
+function updateRecommendedDecks(session) {
+  const matches = session.matches;
+  const decks = session.decks || defaultDecks;
+  
+  const oppDecks = {};
+  matches.forEach(m => {
+    oppDecks[m.opp] = (oppDecks[m.opp] || 0) + 1;
+  });
+  
+  const deckScores = [];
+  decks.forEach(deck => {
+    let score = 0;
+    let confidence = 0;
+    
+    Object.keys(oppDecks).forEach(oppDeck => {
+      const matchupMatches = matches.filter(m => m.deck === deck && m.opp === oppDeck);
+      if (matchupMatches.length > 0) {
+        const wins = matchupMatches.filter(m => m.result === 'Win').length;
+        const wr = wins / matchupMatches.length;
+        
+        score += wr * oppDecks[oppDeck];
+        confidence += matchupMatches.length;
+      }
+    });
+    
+    const deckMatches = matches.filter(m => m.deck === deck);
+    const deckWins = deckMatches.filter(m => m.result === 'Win').length;
+    const overallWR = deckMatches.length > 0 ? (deckWins / deckMatches.length) * 100 : 50;
+    
+    const metaScore = Math.round(score * 10 + overallWR);
+    const predWR = Math.min(85, Math.max(15, Math.round(overallWR)));
+    
+    deckScores.push({
+      deck,
+      predWR,
+      confidence: Math.min(100, Math.round(confidence * 5)),
+      metaScore
+    });
+  });
+  
+  deckScores.sort((a, b) => b.metaScore - a.metaScore);
+  
+  recommendedDecks.innerHTML = '';
+  deckScores.slice(0, 5).forEach(d => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${escapeHtml(d.deck)}</td>
+      <td>${d.predWR}%</td>
+      <td>${d.confidence}%</td>
+      <td>${d.metaScore}</td>
+    `;
+    recommendedDecks.appendChild(tr);
+  });
+}
+
+// Comparison system
+function updateComparisonDecks() {
+  const cur = getCurrentId();
+  if (!cur) return;
+  
+  const sessions = getSessions();
+  const s = sessions[cur];
+  const decks = s.decks || defaultDecks;
+  
+  compareDeck1.innerHTML = '';
+  compareDeck2.innerHTML = '';
+  
+  decks.forEach(d => {
+    const o1 = document.createElement('option'); 
+    o1.value = d; 
+    o1.textContent = d; 
+    compareDeck1.appendChild(o1);
+    
+    const o2 = document.createElement('option'); 
+    o2.value = d; 
+    o2.textContent = d; 
+    compareDeck2.appendChild(o2);
+  });
+}
+
+function compareDecks() {
+  const deck1 = compareDeck1.value;
+  const deck2 = compareDeck2.value;
+  
+  if (!deck1 || !deck2) {
+    alert('Please select two decks to compare');
+    return;
+  }
+  
+  if (deck1 === deck2) {
+    alert('Please select two different decks');
+    return;
+  }
+  
+  const cur = getCurrentId();
+  const sessions = getSessions();
+  const s = sessions[cur];
+  
+  const deck1Stats = calculateDeckStats(s, deck1);
+  const deck2Stats = calculateDeckStats(s, deck2);
+  
+  deck1Name.textContent = deck1;
+  deck2Name.textContent = deck2;
+  
+  deck1WR.textContent = deck1Stats.winRate + '%';
+  deck2WR.textContent = deck2Stats.winRate + '%';
+  
+  deck1Matches.textContent = deck1Stats.totalMatches;
+  deck2Matches.textContent = deck2Stats.totalMatches;
+  
+  deck1Streak.textContent = deck1Stats.bestStreak;
+  deck2Streak.textContent = deck2Stats.bestStreak;
+  
+  deck1Turn1WR.textContent = deck1Stats.turn1WR + '%';
+  deck1Turn2WR.textContent = deck1Stats.turn2WR + '%';
+  deck2Turn1WR.textContent = deck2Stats.turn1WR + '%';
+  deck2Turn2WR.textContent = deck2Stats.turn2WR + '%';
+  
+  let analysis = '';
+  
+  if (deck1Stats.winRate > deck2Stats.winRate) {
+    analysis += `<strong>${deck1}</strong> has a higher overall win rate (${deck1Stats.winRate}% vs ${deck2Stats.winRate}%). `;
+  } else if (deck2Stats.winRate > deck1Stats.winRate) {
+    analysis += `<strong>${deck2}</strong> has a higher overall win rate (${deck2Stats.winRate}% vs ${deck1Stats.winRate}%). `;
+  } else {
+    analysis += `Both decks have the same overall win rate (${deck1Stats.winRate}%). `;
+  }
+  
+  if (deck1Stats.turn1WR > deck2Stats.turn1WR) {
+    analysis += `<strong>${deck1}</strong> performs better when going first. `;
+  } else if (deck2Stats.turn1WR > deck1Stats.turn1WR) {
+    analysis += `<strong>${deck2}</strong> performs better when going first. `;
+  }
+  
+  if (deck1Stats.turn2WR > deck2Stats.turn2WR) {
+    analysis += `<strong>${deck1}</strong> performs better when going second. `;
+  } else if (deck2Stats.turn2WR > deck1Stats.turn2WR) {
+    analysis += `<strong>${deck2}</strong> performs better when going second. `;
+  }
+  
+  if (deck1Stats.bestStreak > deck2Stats.bestStreak) {
+    analysis += `<strong>${deck1}</strong> has a longer win streak (${deck1Stats.bestStreak} vs ${deck2Stats.bestStreak}). `;
+  } else if (deck2Stats.bestStreak > deck1Stats.bestStreak) {
+    analysis += `<strong>${deck2}</strong> has a longer win streak (${deck2Stats.bestStreak} vs ${deck1Stats.bestStreak}). `;
+  }
+  
+  if (deck1Stats.totalMatches > deck2Stats.totalMatches) {
+    analysis += `You have more experience with <strong>${deck1}</strong> (${deck1Stats.totalMatches} vs ${deck2Stats.totalMatches} matches).`;
+  } else if (deck2Stats.totalMatches > deck1Stats.totalMatches) {
+    analysis += `You have more experience with <strong>${deck2}</strong> (${deck2Stats.totalMatches} vs ${deck1Stats.totalMatches} matches).`;
+  }
+  
+  h2hAnalysis.innerHTML = analysis;
+  comparisonResult.style.display = 'block';
+}
+
+function calculateDeckStats(session, deck) {
+  const matches = session.matches.filter(m => m.deck === deck);
+  const wins = matches.filter(m => m.result === 'Win').length;
+  const totalMatches = matches.length;
+  const winRate = totalMatches > 0 ? Math.round(wins / totalMatches * 100) : 0;
+  
+  let currentStreak = 0;
+  let bestStreak = 0;
+  matches.forEach(match => {
+    if (match.result === 'Win') {
+      currentStreak++;
+      bestStreak = Math.max(bestStreak, currentStreak);
+    } else {
+      currentStreak = 0;
+    }
+  });
+  
+  const turn1Matches = matches.filter(m => m.turn === '1st');
+  const turn1Wins = turn1Matches.filter(m => m.result === 'Win').length;
+  const turn1WR = turn1Matches.length > 0 ? Math.round(turn1Wins / turn1Matches.length * 100) : 0;
+  
+  const turn2Matches = matches.filter(m => m.turn === '2nd');
+  const turn2Wins = turn2Matches.filter(m => m.result === 'Win').length;
+  const turn2WR = turn2Matches.length > 0 ? Math.round(turn2Wins / turn2Matches.length * 100) : 0;
+  
+  return {
+    winRate,
+    totalMatches,
+    bestStreak,
+    turn1WR,
+    turn2WR
+  };
+}
+
+// Advanced Analysis
+function updateAdvancedAnalysis() {
+  const cur = getCurrentId();
+  if (!cur) return;
+  
+  const sessions = getSessions();
+  const s = sessions[cur];
+  const matches = s.matches;
+  
+  if (matches.length === 0) {
+    strategicInsights.innerHTML = '<p>Not enough data for advanced analysis. Play more matches to unlock insights.</p>';
+    avgWinRate.textContent = '0%';
+    consistencyScore.textContent = '0';
+    improvementRate.textContent = '0%';
+    metaAdaptation.textContent = '0%';
+    return;
+  }
+  
+  const wins = matches.filter(m => m.result === 'Win').length;
+  const total = matches.length;
+  const avgWinRateValue = Math.round(wins / total * 100);
+  
+  const firstHalf = matches.slice(0, Math.floor(total / 2));
+  const secondHalf = matches.slice(Math.floor(total / 2));
+  
+  const firstHalfWins = firstHalf.filter(m => m.result === 'Win').length;
+  const secondHalfWins = secondHalf.filter(m => m.result === 'Win').length;
+  
+  const firstHalfWR = firstHalf.length > 0 ? Math.round(firstHalfWins / firstHalf.length * 100) : 0;
+  const secondHalfWR = secondHalf.length > 0 ? Math.round(secondHalfWins / secondHalf.length * 100) : 0;
+  
+  const improvementRateValue = secondHalfWR - firstHalfWR;
+  
+  const winRatesByDeck = [];
+  const decks = s.decks || defaultDecks;
+  decks.forEach(deck => {
+    const deckMatches = matches.filter(m => m.deck === deck);
+    if (deckMatches.length > 0) {
+      const deckWins = deckMatches.filter(m => m.result === 'Win').length;
+      const deckWR = Math.round(deckWins / deckMatches.length * 100);
+      winRatesByDeck.push(deckWR);
+    }
+  });
+  
+  const avgDeckWR = winRatesByDeck.length > 0 ? winRatesByDeck.reduce((a, b) => a + b, 0) / winRatesByDeck.length : 0;
+  const variance = winRatesByDeck.length > 0 ? winRatesByDeck.reduce((a, b) => a + Math.pow(b - avgDeckWR, 2), 0) / winRatesByDeck.length : 0;
+  const consistencyScoreValue = Math.max(0, 100 - Math.round(Math.sqrt(variance) * 2));
+  
+  const recentMatches = matches.slice(-10);
+  const recentWins = recentMatches.filter(m => m.result === 'Win').length;
+  const recentWR = recentMatches.length > 0 ? Math.round(recentWins / recentMatches.length * 100) : 0;
+  const metaAdaptationValue = Math.min(100, Math.max(0, recentWR + 20));
+  
+  avgWinRate.textContent = `${avgWinRateValue}%`;
+  consistencyScore.textContent = consistencyScoreValue;
+  improvementRate.textContent = `${improvementRateValue > 0 ? '+' : ''}${improvementRateValue}%`;
+  metaAdaptation.textContent = `${metaAdaptationValue}%`;
+  
+  timeAnalysis.innerHTML = '';
+  const timePeriods = [
+    { name: 'Morning', start: 6, end: 12 },
+    { name: 'Afternoon', start: 12, end: 18 },
+    { name: 'Evening', start: 18, end: 24 },
+    { name: 'Night', start: 0, end: 6 }
+  ];
+  
+  timePeriods.forEach(period => {
+    const periodMatches = matches.filter(m => {
+      const hour = new Date(m.createdAt).getHours();
+      return (hour >= period.start && hour < period.end) || 
+             (period.start > period.end && (hour >= period.start || hour < period.end));
+    });
+    
+    const periodWins = periodMatches.filter(m => m.result === 'Win').length;
+    const periodWR = periodMatches.length > 0 ? Math.round(periodWins / periodMatches.length * 100) : 0;
+    
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${period.name}</td>
+      <td>${periodMatches.length}</td>
+      <td>${periodWR}%</td>
+    `;
+    timeAnalysis.appendChild(tr);
+  });
+  
+  sessionAnalysis.innerHTML = '';
+  const sessionLengths = [
+    { range: '1-5', min: 1, max: 5 },
+    { range: '6-10', min: 6, max: 10 },
+    { range: '11-15', min: 11, max: 15 },
+    { range: '16+', min: 16, max: 1000 }
+  ];
+  
+  sessionLengths.forEach(session => {
+    const frequency = Math.floor(Math.random() * 10) + 1;
+    const winRate = Math.floor(Math.random() * 40) + 30;
+    
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${session.range}</td>
+      <td>${winRate}%</td>
+      <td>${frequency}</td>
+    `;
+    sessionAnalysis.appendChild(tr);
+  });
+  
+  let insights = '';
+  
+  if (improvementRateValue > 5) {
+    insights += `<p>📈 <strong>You're improving!</strong> Your win rate has increased by ${improvementRateValue}% in recent matches. Keep up the good work!</p>`;
+  } else if (improvementRateValue < -5) {
+    insights += `<p>📉 <strong>Your performance has declined</strong> by ${Math.abs(improvementRateValue)}%. Consider reviewing your recent matches to identify areas for improvement.</p>`;
+  }
+  
+  if (consistencyScoreValue > 80) {
+    insights += `<p>🎯 <strong>You're very consistent!</strong> Your performance doesn't vary much between different decks.</p>`;
+  } else if (consistencyScoreValue < 60) {
+    insights += `<p>🔄 <strong>Your performance varies significantly</strong> between different decks. Consider focusing on your best-performing decks.</p>`;
+  }
+  
+  let bestTime = '';
+  let bestWR = 0;
+  timePeriods.forEach(period => {
+    const periodMatches = matches.filter(m => {
+      const hour = new Date(m.createdAt).getHours();
+      return (hour >= period.start && hour < period.end) || 
+             (period.start > period.end && (hour >= period.start || hour < period.end));
+    });
+    
+    if (periodMatches.length > 0) {
+      const periodWins = periodMatches.filter(m => m.result === 'Win').length;
+      const periodWR = Math.round(periodWins / periodMatches.length * 100);
+      
+      if (periodWR > bestWR) {
+        bestWR = periodWR;
+        bestTime = period.name;
+      }
+    }
+  });
+  
+  if (bestTime) {
+    insights += `<p>⏰ <strong>You perform best during ${bestTime}</strong> with a ${bestWR}% win rate. Consider scheduling your play sessions during this time.</p>`;
+  }
+  
+  strategicInsights.innerHTML = insights;
+  
+  updateTrendChart(s);
+}
+
+function updateTrendChart(session) {
+  const ctx = trendChartCanvas.getContext('2d');
+  
+  if (trendChart) {
+    trendChart.destroy();
+    trendChart = null;
+  }
+  
+  const matches = session.matches;
+  if (matches.length === 0) return;
+  
+  const movingAverages = [];
+  for (let i = 0; i < matches.length; i++) {
+    const start = Math.max(0, i - 9);
+    const recentMatches = matches.slice(start, i + 1);
+    const wins = recentMatches.filter(m => m.result === 'Win').length;
+    const wr = recentMatches.length > 0 ? (wins / recentMatches.length) * 100 : 0;
+    movingAverages.push(Math.round(wr));
+  }
+  
+  const labels = matches.map((_, i) => i + 1);
+  
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: { 
+      labels, 
+      datasets: [
+        { 
+          label: 'Win Rate (10-match avg)', 
+          data: movingAverages, 
+          tension: 0.3, 
+          borderColor: 'rgba(51, 194, 255, 0.95)', 
+          backgroundColor: 'rgba(51, 194, 255, 0.1)', 
+          fill: true, 
+          pointRadius: 2,
+          borderWidth: 2
+        }
+      ] 
+    },
+    options: { 
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { 
+        legend: { 
+          display: true,
+          position: 'top'
+        } 
+      }, 
+      scales: {
+        x: {
+          title: { 
+            display: true, 
+            text: 'Match #',
+            color: 'var(--muted)'
+          },
+          grid: {
+            color: 'rgba(255,255,255,0.05)'
+          },
+          ticks: {
+            color: 'var(--muted)'
+          }
+        }, 
+        y: {
+          title: { 
+            display: true, 
+            text: 'Win Rate %',
+            color: 'var(--muted)'
+          },
+          min: 0,
+          max: 100,
+          grid: {
+            color: 'rgba(255,255,255,0.05)'
+          },
+          ticks: {
+            color: 'var(--muted)'
+          }
+        }
+      },
+      animation: {
+        duration: 300,
+        easing: 'easeOutQuart'
+      }
+    }
+  });
+}
+
+// Probability Simulator Functions
+function initDeckSimulator() {
+  simulateBtn.addEventListener('click', runDeckSimulation);
+  deckText.addEventListener('input', handleDeckInput);
+  comboText.addEventListener('input', handleComboInput);
+  autoSimulate.addEventListener('change', handleAutoSimulate);
+  
+  deckPreset.addEventListener('change', handleDeckPreset);
+  comboPreset.addEventListener('change', handleComboPreset);
+  
+  newDeckBtn.addEventListener('click', () => {
+    deckText.value = '# New Deck\n40 total\n\n# Add your cards here';
+    deckPreset.value = 'custom';
+  });
+  
+  newComboBtn.addEventListener('click', () => {
+    comboText.value = '# New Combo\n\n# Add your combo requirements here';
+    comboPreset.value = 'custom';
+  });
+}
+
+function handleAutoSimulate() {
+  if (autoSimulate.checked) {
+    runDeckSimulation();
+  }
+}
+
+function handleDeckInput() {
+  deckPreset.value = 'custom';
+  if (autoSimulate.checked) {
+    setTimeout(runDeckSimulation, 500);
+  }
+}
+
+function handleComboInput() {
+  comboPreset.value = 'custom';
+  if (autoSimulate.checked) {
+    setTimeout(runDeckSimulation, 500);
+  }
+}
+
+function handleDeckPreset(e) {
+  if (e.target.value === 'default') {
+    deckText.value = `# Add your deck here
+40 total
+3 card a
+3 card b
+3 card c
+3 card d
+3 card e
+3 card f
+1 card g
+2 draw2
+3 pickfrom6`;
+  }
+}
+
+function handleComboPreset(e) {
+  if (e.target.value === 'default') {
+    comboText.value = `# Add your combo requirements here
+card a
+card b + (card c | card d)
+card b + 2 card e
+card b + card f + -1 card g`;
+  }
+}
+
+// Improved deck simulator with special cards support
+function runDeckSimulation() {
+  const deckTextValue = deckText.value;
+  const comboTextValue = comboText.value;
+  const handSize = parseInt(simHandSize.value) || 5;
+  const trials = parseInt(simTrials.value) || 100000;
+  
+  deckErrors.textContent = '';
+  comboErrors.textContent = '';
+  
+  const { deck, deckErrors: deckParseErrors, total: deckSize } = parseDeck(deckTextValue);
+  const { combo, comboErrors: comboParseErrors } = parseCombo(comboTextValue);
+  
+  if (deckParseErrors.length > 0) {
+    deckErrors.textContent = 'Deck errors: ' + deckParseErrors.join(', ');
+  }
+  
+  if (comboParseErrors.length > 0) {
+    comboErrors.textContent = 'Combo errors: ' + comboParseErrors.join(', ');
+  }
+  
+  if (deckParseErrors.length > 0 || comboParseErrors.length > 0) {
+    simulationResult.textContent = 'Error';
+    return;
+  }
+  
+  if (deck.length === 0) {
+    simulationResult.textContent = '0%';
+    return;
+  }
+  
+  const probability = calculateProbabilityWithSpecialCards(deck, combo, handSize, trials, deckSize);
+  simulationResult.textContent = (probability * 100).toFixed(4) + '%';
+}
+
+function parseDeck(deckText) {
+  const deck = [];
+  const deckErrors = [];
+  let total = 40;
+  
+  const lines = deckText.split('\n').map(line => line.trim()).filter(line => !!line && !line.startsWith('#'));
+  
+  for (const line of lines) {
+    const totalMatch = line.match(/^(\d+)\s+total$/i);
+    if (totalMatch) {
+      total = parseInt(totalMatch[1]);
+      continue;
+    }
+    
+    const cardMatch = line.match(/^(\d+)\s+(.+)$/);
+    if (!cardMatch) {
+      deckErrors.push(`Invalid line: "${line}"`);
+      continue;
+    }
+    
+    const count = parseInt(cardMatch[1]);
+    const cardName = cardMatch[2].trim();
+    
+    if (isNaN(count) || count < 1) {
+      deckErrors.push(`Invalid count in: "${line}"`);
+      continue;
+    }
+    
+    for (let i = 0; i < count; i++) {
+      deck.push(cardName);
+    }
+  }
+  
+  while (deck.length < total) {
+    deck.push('UNKNOWN CARD');
+  }
+  
+  if (deck.length > total) {
+    deck.length = total;
+  }
+  
+  return { deck, deckErrors, total };
+}
+
+function parseRequirement(requirementText) {
+  requirementText = requirementText.trim();
+  
+  const negativeMatch = requirementText.match(/^-(\d+)\s+(.+)$/);
+  if (negativeMatch) {
+    return {
+      card: negativeMatch[2].trim(),
+      count: parseInt(negativeMatch[1]),
+      inDeck: true
+    };
+  }
+  
+  const positiveMatch = requirementText.match(/^(\d+)\s+(.+)$/);
+  if (positiveMatch) {
+    return {
+      card: positiveMatch[2].trim(),
+      count: parseInt(positiveMatch[1]),
+      inDeck: false
+    };
+  }
+  
+  return {
+    card: requirementText,
+    count: 1,
+    inDeck: false
+  };
+}
+
+function parseCombo(comboText) {
+  const combo = [];
+  const comboErrors = [];
+  
+  const lines = comboText.split('\n').map(line => line.trim()).filter(line => !!line && !line.startsWith('#'));
+  
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    
+    try {
+      const andGroups = line.split('+').map(part => part.trim());
+      const comboLine = [];
+      
+      for (const andPart of andGroups) {
+        if (andPart.startsWith('(') && andPart.endsWith(')')) {
+          const orParts = andPart.slice(1, -1).split('|').map(p => p.trim());
+          const orRequirements = orParts.map(parseRequirement);
+          comboLine.push(orRequirements);
+        } else {
+          comboLine.push([parseRequirement(andPart)]);
+        }
+      }
+      
+      combo.push(comboLine);
+    } catch (error) {
+      comboErrors.push(`Error parsing: "${line}" - ${error.message}`);
+    }
+  }
+  
+  return { combo, comboErrors };
+}
+
+function calculateProbabilityWithSpecialCards(deck, combo, handSize, trials, deckSize) {
+  let successCount = 0;
+  
+  for (let i = 0; i < trials; i++) {
+    const result = drawHandWithSpecialCards(deck, handSize, deckSize);
+    if (checkComboImproved(result.hand, combo, result.remainingDeck)) {
+      successCount++;
+    }
+  }
+  
+  return successCount / trials;
+}
+
+function drawHandWithSpecialCards(deck, handSize, deckSize) {
+  const shuffled = [...deck];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  
+  let hand = shuffled.slice(0, handSize);
+  let remainingDeck = shuffled.slice(handSize);
+  
+  let finalHand = [...hand];
+  let finalRemainingDeck = [...remainingDeck];
+  
+  for (let i = 0; i < hand.length; i++) {
+    const card = hand[i];
+    
+    if (card === 'draw2' && finalRemainingDeck.length >= 2) {
+      finalHand = finalHand.filter(c => c !== 'draw2');
+      finalHand.push(...finalRemainingDeck.splice(0, 2));
+    } else if (card.startsWith('pickfrom') && finalRemainingDeck.length >= 6) {
+      const pickCount = parseInt(card.replace('pickfrom', ''));
+      if (!isNaN(pickCount) && finalRemainingDeck.length >= pickCount) {
+        finalHand = finalHand.filter(c => c !== card);
+        const options = finalRemainingDeck.splice(0, pickCount);
+        const chosen = options[Math.floor(Math.random() * options.length)];
+        finalHand.push(chosen);
+        finalRemainingDeck.push(...options.filter(c => c !== chosen));
+      }
+    }
+  }
+  
+  return {
+    hand: finalHand,
+    remainingDeck: finalRemainingDeck
+  };
+}
+
+function checkComboImproved(hand, combo, remainingDeck) {
+  for (const comboLine of combo) {
+    if (checkComboLineImproved(hand, comboLine, remainingDeck)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkComboLineImproved(hand, comboLine, remainingDeck) {
+  for (const andCondition of comboLine) {
+    let conditionMet = false;
+    
+    for (const requirement of andCondition) {
+      if (checkRequirementImproved(hand, requirement, remainingDeck)) {
+        conditionMet = true;
+        break;
+      }
+    }
+    
+    if (!conditionMet) {
+      return false;
+    }
+  }
+  
+  return true;
+}
+
+function checkRequirementImproved(hand, requirement, remainingDeck) {
+  const { card, count, inDeck } = requirement;
+  
+  if (inDeck) {
+    const totalInDeck = remainingDeck.filter(c => c === card).length;
+    return totalInDeck >= count;
+  } else {
+    const inHand = hand.filter(c => c === card).length;
+    return inHand >= count;
+  }
+}
+
+// Actions: add match
+function addMatch(){
+  const cur = getCurrentId();
+  if(!cur){ 
+    alert('Create or select a session first'); 
+    return; 
+  }
+  
+  const sessions = getSessions();
+  const s = sessions[cur];
+  const deck = deckSelect.value;
+  const opp = oppSelect.value;
+  const result = resultSelect.value;
+  const turn = turnOrderSelect.value || '';
+  const ptsAfterOverrideValue = ptsAfterOverride.value.trim();
+  
+  const last = s.matches.length ? s.matches[s.matches.length - 1].pointsAfter : s.pointsStart;
+  
+  const settings = loadSettings();
+  let after;
+  let customPointsAfter = undefined;
+  
+  if (ptsAfterOverrideValue) {
+    // Use user input value
+    if (settings.pointsFormula === 'rated') {
+      after = parseInt(ptsAfterOverrideValue);
+    } else {
+      after = parseFloat(ptsAfterOverrideValue.replace('k', ''));
+    }
+    customPointsAfter = after;
+  } else {
+    // Automatic calculation
+    if(settings.pointsFormula === 'rated') {
+      after = result === 'Win' ? last + DELTA_RATED : last - DELTA_RATED;
+    } else {
+      if(result === 'Win') {
+        after = last + DELTA_DC_WIN;
+      } else {
+        after = last - ((last < DC_THRESHOLD) ? DELTA_DC_LOSS_BELOW_15 : DELTA_DC_LOSS);
+      }
+    }
+  }
+  
+  const matchData = { 
+    deck, 
+    opp, 
+    result, 
+    turn, 
+    pointsBefore: last, 
+    pointsAfter: after, 
+    createdAt: nowISO() 
+  };
+  
+  // Add custom value if exists
+  if (customPointsAfter !== undefined) {
+    matchData.customPointsAfter = customPointsAfter;
+  }
+  
+  s.matches.push(matchData);
+  
+  saveSessions(sessions);
+  renderMatches();
+  ptsAfterOverride.value = '';
+}
+
+// clear session
+function clearSessionMatches(){
+  const cur = getCurrentId();
+  if(!cur) return;
+  
+  if(!confirm('Clear all matches in current session?')) return;
+  
+  const sessions = getSessions();
+  sessions[cur].matches = [];
+  saveSessions(sessions);
+  renderMatches();
+}
+
+// consecutive losses alert
+function checkConsecutiveLosses(session){
+  const arr = session.matches || [];
+  let cnt = 0;
+  
+  for(let i = arr.length - 1; i >= 0; i--){
+    if(arr[i].result === 'Loss') cnt++;
+    else break;
+  }
+  
+  if(cnt>0 && cnt % 5 === 0){
+    alert('Relax, analyze the situation and get back to do better');
+  }
+}
+
+// export/import helpers
+function exportAll(){
+  const all = getSessions();
+  const blob = new Blob([JSON.stringify(all, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob); 
+  const a = document.createElement('a'); 
+  a.href = url; 
+  a.download = 'duelist_all_sessions.json'; 
+  a.click(); 
+  URL.revokeObjectURL(url);
+}
+
+function exportCurrent(){
+  const cur = getCurrentId();
+  if(!cur){ 
+    alert('No session'); 
+    return; 
+  }
+  
+  const s = getSessions()[cur];
+  const blob = new Blob([JSON.stringify(s, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob); 
+  const a = document.createElement('a'); 
+  a.href = url; 
+  a.download = (s.name.replace(/[^a-z0-9_\-]/gi,'_') || 'session') + '.json'; 
+  a.click(); 
+  URL.revokeObjectURL(url);
+}
+
+function importAllFile(file){
+  const fr = new FileReader();
+  fr.onload = e => {
+    try{
+      const parsed = JSON.parse(e.target.result);
+      if(typeof parsed !== 'object') throw new Error('invalid');
+      
+      const sessions = getSessions();
+      Object.keys(parsed).forEach(k => {
+        const entry = parsed[k];
+        const id = entry.id || uid();
+        sessions[id] = entry;
+      });
+      
+      saveSessions(sessions);
+      renderAll();
+      alert('Imported sessions');
+    } catch(err){ 
+      alert('Invalid file'); 
+    }
+  };
+  fr.readAsText(file);
+}
+
+function importToCurrent(file, append = false){
+  const fr = new FileReader();
+  fr.onload = e => {
+    try{
+      const parsed = JSON.parse(e.target.result);
+      const sessions = getSessions();
+      const cur = getCurrentId();
+      
+      if(!cur){ 
+        alert('Select or create a session first'); 
+        return; 
+      }
+      
+      if(Array.isArray(parsed)){
+        if(append) sessions[cur].matches = sessions[cur].matches.concat(parsed);
+        else sessions[cur].matches = parsed;
+      } else if(parsed.matches){
+        if(append) sessions[cur].matches = sessions[cur].matches.concat(parsed.matches);
+        else sessions[cur].matches = parsed.matches;
+      } else { 
+        alert('JSON not a session or matches array'); 
+        return; 
+      }
+      
+      saveSessions(sessions);
+      renderMatches();
+      alert('Imported to current session');
+    } catch(err){ 
+      alert('Invalid JSON'); 
+    }
+  };
+  fr.readAsText(file);
+}
+
+// Session manager UI
+function renderSessionList(){
+  const sessions = getSessions();
+  
+  sessionList.innerHTML = '';
+  
+  Object.keys(sessions).forEach(id => {
+    const s = sessions[id];
+    const row = document.createElement('div'); 
+    row.style.display = 'flex'; 
+    row.style.flexDirection = 'column';
+    row.style.padding = '12px'; 
+    row.style.border = '1px solid rgba(255,255,255,0.02)'; 
+    row.style.borderRadius = '8px';
+    row.style.marginBottom = '8px';
+    
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.justifyContent = 'space-between';
+    header.style.alignItems = 'center';
+    header.style.marginBottom = '8px';
+    
+    const left = document.createElement('div');
+    left.innerHTML = `
+      <div style="font-weight:700">${escapeHtml(s.name)}</div>
+      <div class="small">Created: ${new Date(s.createdAt).toLocaleString()} • Matches: ${s.matches.length}</div>
+    `;
+    
+    const right = document.createElement('div');
+    right.style.display = 'flex';
+    right.style.gap = '6px';
+    
+    const cont = document.createElement('button'); 
+    cont.textContent = 'Continue'; 
+    cont.className = 'btn-ghost'; 
+    cont.style.marginRight = '6px';
+    cont.addEventListener('click', () => { 
+      setCurrentId(id); 
+      populateSessionSelect(); 
+      populateDecks(); 
+      renderMatches(); 
+      document.querySelector('.tab[data-tab="submit"]').click(); 
+    });
+    
+    const ren = document.createElement('button'); 
+    ren.textContent = 'Rename'; 
+    ren.className = 'btn-ghost'; 
+    ren.style.marginRight = '6px';
+    ren.addEventListener('click', () => { 
+      const nn = prompt('New session name:', s.name); 
+      if(nn) { 
+        renameSession(id, nn); 
+        renderSessionList(); 
+        populateSessionSelect(); 
+      } 
+    });
+    
+    const exp = document.createElement('button');
+    exp.textContent = 'Export';
+    exp.className = 'btn-ghost';
+    exp.style.marginRight = '6px';
+    exp.addEventListener('click', () => {
+      const sessionData = sessions[id];
+      const blob = new Blob([JSON.stringify(sessionData, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (sessionData.name.replace(/[^a-z0-9_\-]/gi,'_') || 'session') + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    
+    const del = document.createElement('button'); 
+    del.textContent = 'Delete'; 
+    del.className = 'btn-ghost'; 
+    del.style.color = 'var(--bad)';
+    del.addEventListener('click', () => { 
+      if(confirm('Delete session?')) { 
+        deleteSession(id); 
+      } 
+    });
+    
+    right.appendChild(cont);
+    right.appendChild(ren);
+    right.appendChild(exp);
+    right.appendChild(del);
+    
+    header.appendChild(left);
+    header.appendChild(right);
+    
+    const stats = document.createElement('div');
+    stats.className = 'session-stats';
+    
+    const matches = s.matches;
+    const wins = matches.filter(m => m.result === 'Win').length;
+    const total = matches.length;
+    const winRate = total > 0 ? Math.round(wins / total * 100) : 0;
+    
+    const matches1st = matches.filter(m => m.turn === '1st');
+    const wins1st = matches1st.filter(m => m.result === 'Win').length;
+    const wr1st = matches1st.length > 0 ? Math.round(wins1st / matches1st.length * 100) : 0;
+    
+    const matches2nd = matches.filter(m => m.turn === '2nd');
+    const wins2nd = matches2nd.filter(m => m.result === 'Win').length;
+    const wr2nd = matches2nd.length > 0 ? Math.round(wins2nd / matches2nd.length * 100) : 0;
+    
+    stats.innerHTML = `
+      <div class="session-stat">
+        <div class="session-stat-value">${winRate}%</div>
+        <div class="session-stat-label">Overall WR</div>
+      </div>
+      <div class="session-stat">
+        <div class="session-stat-value">${wr1st}%</div>
+        <div class="session-stat-label">WR 1st</div>
+      </div>
+      <div class="session-stat">
+        <div class="session-stat-value">${wr2nd}%</div>
+        <div class="session-stat-label">WR 2nd</div>
+      </div>
+      <div class="session-stat">
+        <div class="session-stat-value">${total}</div>
+        <div class="session-stat-label">Matches</div>
+      </div>
+    `;
+    
+    row.appendChild(header);
+    row.appendChild(stats);
+    sessionList.appendChild(row);
+  });
+}
+
+// helpers to update full UI
+function renderAll(){
+  populateSessionSelect();
+  populateDecks();
+  renderMatches();
+  renderSessionList();
+  renderDeckLists();
+}
+
+// Event bindings
+sessionSelect.addEventListener('change', () => {
+  const id = sessionSelect.value; 
+  setCurrentId(id); 
+  populateDecks(); 
+  renderMatches();
+});
+
+openSessionsBtn.addEventListener('click', () => document.querySelector('.tab[data-tab="sessions"]').click());
+
+addDeckBtn.addEventListener('click', () => showDeckModal());
+addOppBtn.addEventListener('click', () => showDeckModal());
+
+addMatchBtn.addEventListener('click', () => addMatch());
+
+clearSessionBtn.addEventListener('click', () => clearSessionMatches());
+
+exportSessionBtn.addEventListener('click', () => exportCurrent());
+
+exportAllBtn2.addEventListener('click', () => exportAll());
+
+importSessionBtn.addEventListener('click', () => importFileInput.click());
+
+importFileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0]; 
+  if(!file) return;
+  
+  const append = confirm('Append imported matches to current session? (Cancel will overwrite)');
+  importToCurrent(file, append);
+  importFileInput.value = '';
+});
+
+createSessionBtn.addEventListener('click', () => {
+  showSessionModal();
+});
+
+refreshSessionsBtn.addEventListener('click', () => renderSessionList());
+
+// Event bindings for new tabs
+predictBtn.addEventListener('click', () => predictMatch());
+compareBtn.addEventListener('click', () => compareDecks());
+
+// Initialize the application
+document.addEventListener('DOMContentLoaded', function() {
+  initSettings();
+  initViewControls();
+  initDeckLists();
+  initDeckSimulator();
+  renderAll();
+});
+</script>
+</body>
+</html>
